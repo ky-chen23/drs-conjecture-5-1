@@ -64,10 +64,18 @@ def RationalPotentialPoint.project {m n mv nv : ℕ} (P : RationalPotentialPoint
   gradient i := P.gradient (e i)
   value i := P.value (v i)
 
+def potentialEmbeddingMem {m n : ℕ} (e : Fin m ↪ Fin n) (i : Fin n) : Bool :=
+  (List.finRange m).any (fun j => e j == i)
+
+theorem potentialEmbeddingMem_iff {m n : ℕ} (e : Fin m ↪ Fin n) (i : Fin n) :
+    potentialEmbeddingMem e i = true ↔ i ∈ Set.range e := by
+  simp [potentialEmbeddingMem, List.any_eq_true, Set.mem_range]
+
 def checkRationalPointSupport {m n mv nv : ℕ} (P : RationalPotentialPoint n nv)
     (e : Fin m ↪ Fin n) (v : Fin mv ↪ Fin nv) : Bool :=
-  decide ((∀ i, i ∉ Set.range e → P.position0 i = 0 ∧ P.position1 i = 0 ∧ P.gradient i = 0) ∧
-    (∀ i, i ∉ Set.range v → P.value i = 0))
+  (potentialFinAll n fun i => potentialEmbeddingMem e i ||
+    decide (P.position0 i = 0 ∧ P.position1 i = 0 ∧ P.gradient i = 0)) &&
+  (potentialFinAll nv fun i => potentialEmbeddingMem v i || decide (P.value i = 0))
 
 theorem checkRationalPointSupport_sound {m n mv nv : ℕ} (P : RationalPotentialPoint n nv)
     (e : Fin m ↪ Fin n) (v : Fin mv ↪ Fin nv)
@@ -75,7 +83,11 @@ theorem checkRationalPointSupport_sound {m n mv nv : ℕ} (P : RationalPotential
     (∀ i, i ∉ Set.range e → (P.eval s).position i = 0) ∧
     (∀ i, i ∉ Set.range e → (P.eval s).gradient i = 0) ∧
     (∀ i, i ∉ Set.range v → (P.eval s).value i = 0) := by
-  have h := of_decide_eq_true hc
+  simp only [checkRationalPointSupport, Bool.and_eq_true, potentialFinAll_iff,
+    Bool.or_eq_true, decide_eq_true_eq, potentialEmbeddingMem_iff] at hc
+  have h : (∀ i, i ∉ Set.range e → P.position0 i = 0 ∧ P.position1 i = 0 ∧ P.gradient i = 0) ∧
+      (∀ i, i ∉ Set.range v → P.value i = 0) :=
+    ⟨fun i hi => (hc.1 i).resolve_left hi, fun i hi => (hc.2 i).resolve_left hi⟩
   refine ⟨?_, ?_, ?_⟩
   · intro i hi
     simp only [RationalPotentialPoint.eval, (h.1 i hi).1, (h.1 i hi).2.1,
@@ -135,3 +147,4 @@ theorem checkLocalPotentialRow_nonneg {m mv : ℕ} (C : CanonicalDrs H)
       potential_smooth_row_nonneg C _ _ _ _ (hx.project e v hp hg hf) (hy.project e v qp qg qf)
 
 end DrsConjecture
+

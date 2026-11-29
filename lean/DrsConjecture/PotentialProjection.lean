@@ -94,13 +94,14 @@ theorem RealizesSubgradPotentialPoint.project {m n mv nv : ℕ}
 /-- The exact 15-coordinate selection in bundle 05's six-step startup.
 The retained smooth output gradient `Y5` precedes the six nonsmooth gradients. -/
 def startup05Coord : Fin 15 ↪ Fin 20 where
-  toFun := ![0, 1, 2, 3, 4, 5, 6, 7, 19, 8, 9, 10, 11, 12, 13]
+  toFun := fun i => ⟨if i.val < 8 then i.val else if i.val = 8 then 19 else i.val - 1,
+    by split_ifs <;> omega⟩
   inj' := by decide
 
 /-- The corresponding 14 function-value coordinates: `X0..X6`, `Y5`,
 followed by the six nonsmooth function values. -/
 def startup05Value : Fin 14 ↪ Fin 19 where
-  toFun := ![0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18]
+  toFun := fun i => ⟨if i.val < 7 then i.val else i.val + 5, by split_ifs <;> omega⟩
   inj' := by decide
 
 theorem startup05Coord_range (i : Fin 20) :

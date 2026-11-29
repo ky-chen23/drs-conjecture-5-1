@@ -50,16 +50,46 @@ theorem rationalPotentialRow_gram {dim nv : ℕ} (curvature : ℚ)
   congr 1
   simp only [Finset.mul_sum, mul_assoc]
 
+/-- Materialize each coordinate once before the quadratic row comparison. -/
+@[noinline] def RationalPotentialPoint.cache {dim nv : ℕ}
+    (P : RationalPotentialPoint dim nv) : RationalPotentialPoint dim nv :=
+  let p0 := Array.ofFn P.position0
+  let p1 := Array.ofFn P.position1
+  let g := Array.ofFn P.gradient
+  let f := Array.ofFn P.value
+  { position0 := fun i => p0[i.val]'(by simp [p0])
+    position1 := fun i => p1[i.val]'(by simp [p1])
+    gradient := fun i => g[i.val]'(by simp [g])
+    value := fun i => f[i.val]'(by simp [f]) }
+
+theorem RationalPotentialPoint.cache_eq {dim nv : ℕ} (P : RationalPotentialPoint dim nv) :
+    P.cache = P := by
+  cases P
+  simp only [RationalPotentialPoint.cache, Array.getElem_ofFn]
+
+/-- Explicit Boolean iteration over finite coordinates, without constructing
+decidability for a dependent universal proposition. -/
+def potentialFinAll (n : ℕ) (p : Fin n → Bool) : Bool := (List.finRange n).all p
+
+theorem potentialFinAll_iff {n : ℕ} {p : Fin n → Bool} :
+    potentialFinAll n p = true ↔ ∀ i, p i = true := by
+  simp [potentialFinAll, List.all_eq_true]
+
 /-- Decidable comparison between one exported pair of integer atom rows and the
 symbolic rational interpolation row.  Matrices use row-major order after `nv`
 function-value entries. -/
 def checkRationalPotentialRow {dim nv : ℕ} (row0 row1 : Array ℤ) (offset : ℕ)
     (scale curvature : ℚ) (P Q : RationalPotentialPoint dim nv) : Bool :=
-  decide ((∀ i : Fin nv, (arrGetInt row0 (offset + i.val) : ℚ) = scale * (P.value i - Q.value i)) ∧
-    (∀ i : Fin nv, arrGetInt row1 (offset + i.val) = 0) ∧
-    (∀ i j : Fin dim, (arrGetInt row0 (offset + nv + i.val * dim + j.val) : ℚ) =
-      scale * rationalPotentialRow0 curvature P Q i j) ∧
-    (∀ i j : Fin dim, (arrGetInt row1 (offset + nv + i.val * dim + j.val) : ℚ) =
+  let P := P.cache
+  let Q := Q.cache
+  (potentialFinAll nv fun i => decide
+    ((arrGetInt row0 (offset + i.val) : ℚ) = scale * (P.value i - Q.value i))) &&
+  (potentialFinAll nv fun i => decide (arrGetInt row1 (offset + i.val) = 0)) &&
+  (potentialFinAll dim fun i => potentialFinAll dim fun j => decide
+    ((arrGetInt row0 (offset + nv + i.val * dim + j.val) : ℚ) =
+      scale * rationalPotentialRow0 curvature P Q i j)) &&
+  (potentialFinAll dim fun i => potentialFinAll dim fun j => decide
+    ((arrGetInt row1 (offset + nv + i.val * dim + j.val) : ℚ) =
       scale * rationalPotentialRow1 P Q i j))
 
 /-- Every successful rational row comparison yields exact real coefficient
@@ -74,16 +104,18 @@ theorem checkRationalPotentialRow_sound {dim nv : ℕ} (row0 row1 : Array ℤ) (
       (scale : ℝ) * (rationalPotentialRow0 curvature P Q i j : ℝ)) ∧
     (∀ i j : Fin dim, (arrGetInt row1 (offset + nv + i.val * dim + j.val) : ℝ) =
       (scale : ℝ) * (rationalPotentialRow1 P Q i j : ℝ)) := by
-  have h := of_decide_eq_true hc
+  simp only [checkRationalPotentialRow, RationalPotentialPoint.cache_eq,
+    Bool.and_eq_true, potentialFinAll_iff, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨hf0, hf1⟩, hq0⟩, hq1⟩ := hc
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i
-    exact_mod_cast h.1 i
+    exact_mod_cast hf0 i
   · intro i
-    exact_mod_cast h.2.1 i
+    exact_mod_cast hf1 i
   · intro i j
-    exact_mod_cast h.2.2.1 i j
+    exact_mod_cast hq0 i j
   · intro i j
-    exact_mod_cast h.2.2.2 i j
+    exact_mod_cast hq1 i j
 
 def rationalPotentialUnit (dim index : ℕ) (j : Fin dim) : ℚ :=
   if j.val = index then 1 else 0

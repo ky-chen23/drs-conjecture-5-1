@@ -1,8 +1,7 @@
 # Full-domain Lean development
 
-The development branch starts from v1.0.0. Bundle 05 now proves the all-horizon
-theorem `DrsConjecture.drs_bound_interval_1_to_6_5`. The full-domain theorems and
-v2.0.0 release are still pending.
+The development branch starts from v1.0.0. Bundles 05 and 06 prove the
+all-horizon bounds on [1, 6/5] and [6/5, 7/5].
 
 ## Bundle 05
 
@@ -33,7 +32,16 @@ From the `lean` directory, build the interval with
 The final repository audit uses `lake build DrsConjecture` and
 `lake env lean DrsConjecture/CheckAxioms.lean`.
 
+## Bundle 06
+
+The three delay thresholds use startup certificates at horizons 6, 7 and 8.
+The terminal inequality also covers the isolated horizons preceding each
+applicable descent. The public theorem is `drs_bound_interval_6_5_to_7_5`.
+Regenerate the finite certificates and seven potential links by running
+`export_06.py`, `export_06_potential.py`, `export_06_rows.py` and
+`export_06_targets.py` under `lean/tools` in that order.
+
 ## Remaining work
 
-The intervals [6/5,7/5], [7/9,1] and [7/5,φ], the small-relaxation proof,
+The intervals [7/9,1] and [7/5,φ], the small-relaxation proof,
 the full-domain assembly and the release audit are tracked separately.
