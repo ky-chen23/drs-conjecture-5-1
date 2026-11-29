@@ -137,7 +137,7 @@ class PotentialEmitter:
         (self.out/(stem+'.lean')).write_bytes(data)
 
 
-    def emit_array(self, stem, name, vals, cols=24):
+    def emit_array(self, stem, name, vals, cols=24, *, decimal_rows=False):
         # Split on full rows, so every generated module stays below 150 KB.
         chunks, chunk, length = [], [], 0
         for i in range(0,len(vals),cols):
@@ -149,14 +149,23 @@ class PotentialEmitter:
             chunk.extend(row)
             length += rowlen
         chunks.append(chunk)
+        def write_part(part, declaration, values):
+            if decimal_rows:
+                rows = ['  parseIntArray "' + ' '.join(map(str, values[i:i+cols])) + '"'
+                        for i in range(0, len(values), cols)]
+                body = 'def ' + declaration + ' : Array ℤ := Array.flatten #[\n' + ',\n'.join(rows) + '\n]\n'
+                self.write_module(part, ['DrsConjecture.IntArray'], body)
+            else:
+                self.write_module(part, ['Mathlib.Data.Int.Init'], array_text(declaration, values, cols))
+
         if len(chunks)==1:
-            self.write_module(stem,['Mathlib.Data.Int.Init'],array_text(name,vals,cols))
+            write_part(stem, name, vals)
         else:
             parts = []
             for i, chunk in enumerate(chunks):
                 part = stem+f'_Part{i}'
                 parts.append(part)
-                self.write_module(part,['Mathlib.Data.Int.Init'],array_text(name+f'_part{i}',chunk,cols))
+                write_part(part, name+f'_part{i}', chunk)
             self.write_module(stem,[self.prefix+p for p in parts],
                          'def '+name+' : Array ℤ := Array.flatten #['+
                          ', '.join(name+f'_part{i}' for i in range(len(parts)))+']\n')
