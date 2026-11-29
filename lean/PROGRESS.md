@@ -47,7 +47,20 @@ The theorem `drs_bound_interval_7_9_to_1` combines finite-horizon
 certificates with two parameter cells. The potential redistributes function
 values and includes a squared-gradient correction at the bridge.
 
-## Remaining work
+## Small relaxation
 
-The interval [7/5,φ], the small-relaxation proof,
-the full-domain assembly and the release audit are tracked separately.
+The endpoint cover uses 440 time intervals over a mesh of 1,456 rational
+points, with an analytic continuation beyond time 128. The two middle
+bands use 5,548 and 1,512 triangular-budget cells. The star band uses
+2,978 finite prefix cells and 100 Bernstein control matrices: three per
+interval at horizons 10 through 42, and one at horizon 9 for λ = 1/3.
+
+`SmallRelaxationEnergy` retains both nonnegative interpolation slacks in
+the local energy identity. `SmallRelaxationTaper` clips the cutoff to
+`min(τ, 2+2T)`, proving that the short-time loss is at most 1/25.
+The endpoint and first middle band have enough budget margin for the
+resulting factor 25/24.
+
+Regenerate the two sets of small-relaxation leaves with
+`python -B lean/tools/export_small_numerics.py` and
+`python -B lean/tools/export_star_startup.py`.

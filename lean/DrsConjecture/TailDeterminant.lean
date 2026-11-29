@@ -166,7 +166,7 @@ theorem three_point_terminal_shifted (C : CanonicalDrs H)
   le_trans (three_point_terminal_scaled C hr_eq ht) (V_pot_le_W_pot C k)
 
 /-- Combined nonnegativity of the six convex/cocoercive interpolation slacks in `V_pot` / `W_pot`. -/
-private noncomputable def step_slacks (C : CanonicalDrs H) (k : ℕ) : ℝ :=
+noncomputable def step_slacks (C : CanonicalDrs H) (k : ℕ) : ℝ :=
   let i : ℝ := (k : ℝ) + 1
   let tk : ℝ := (k : ℝ) * C.lam
   let u : ℝ := i * C.lam
@@ -184,7 +184,7 @@ private noncomputable def step_slacks (C : CanonicalDrs H) (k : ℕ) : ℝ :=
           + (C.f (C.x (k + 1)) - C.f (C.x k) - inner ℝ (C.a k) (C.x (k + 1) - C.x k)
             - (1 / (2 * C.r)) * ‖C.a (k + 1) - C.a k‖ ^ 2))
 
-private theorem step_slacks_nonneg (C : CanonicalDrs H) (k : ℕ) : 0 ≤ step_slacks C k := by
+theorem step_slacks_nonneg (C : CanonicalDrs H) (k : ℕ) : 0 ≤ step_slacks C k := by
   unfold step_slacks
   have hs1 : 0 ≤ inner ℝ (C.ξ k) (C.y k) - C.g (C.y k) := C.I_nonneg k
   have hs2 : 0 ≤ C.g (C.y k) - C.g (C.y (k + 1)) - inner ℝ (C.ξ (k + 1)) (C.y k - C.y (k + 1)) := by
@@ -268,7 +268,7 @@ private theorem V_pot_step_alg (w a d D B : H) (fk fk1 gk gk1 : ℝ) (k : ℕ) (
   ring
 
 /-- Universal one-step `V_k - V_{k+1}` identity in `CanonicalDrs` (zero-based `k`, `i = k + 1`). -/
-private theorem V_pot_diff_identity (C : CanonicalDrs H) (k : ℕ) :
+theorem V_pot_diff_identity (C : CanonicalDrs H) (k : ℕ) :
     V_pot C k - V_pot C (k + 1)
       = step_slacks C k
         + (2 * C.lam / C.r) * ‖C.a k + (C.r * ((k : ℝ) + 1) / 2) • (C.d k - C.d (k + 1)) - (((k : ℝ) + 1) / 2) • (C.a k - C.a (k + 1))‖ ^ 2
@@ -547,9 +547,9 @@ theorem shifted_tail_descent_mid (C : CanonicalDrs H) (hr : C.r = 11 / 6)
   dsimp only [p', p, b, u, v, i, l, r] at hsl hsq hli hq'
   linarith
 
-/-- Exact algebraic descent of `W_k` for `r = 64/35`, `0 < λ ≤ 1/3`, whenever `k * λ ≥ 3` (`(i - 1)*λ ≥ 3`). -/
-theorem shifted_tail_descent_small (C : CanonicalDrs H) (hr : C.r = 64 / 35)
-    (hhi : C.lam ≤ 1 / 3) {k : ℕ} (hk : 3 ≤ (k : ℝ) * C.lam) :
+/-- Descent from the last startup horizon, including the shared cell endpoint. -/
+theorem shifted_tail_descent_small_at_startup (C : CanonicalDrs H) (hr : C.r = 64 / 35)
+    (hhi : C.lam ≤ 1 / 3) {k : ℕ} (hk : 3 ≤ ((k : ℝ)+1) * C.lam) :
     W_pot C (k + 1) ≤ W_pot C k := by
   set i : ℝ := (k : ℝ) + 1
   set v := 1 / i
@@ -558,9 +558,7 @@ theorem shifted_tail_descent_small (C : CanonicalDrs H) (hr : C.r = 64 / 35)
   set u := i * l
   have hlpos : 0 < l := C.hlam
   have hlne : l ≠ 0 := ne_of_gt hlpos
-  have hik : 3 / l < i := by
-    have hk_le : 3 / l ≤ (k : ℝ) := (div_le_iff₀ hlpos).mpr hk
-    linarith [hk_le]
+  have hik : 3 / l ≤ i := (div_le_iff₀ hlpos).mpr hk
   have hi_pos : 0 < i := by linarith [div_pos (by norm_num : (0 : ℝ) < 3) hlpos]
   have hine : i ≠ 0 := ne_of_gt hi_pos
   have hv0 : 0 ≤ v := by dsimp [v]; positivity
@@ -569,7 +567,7 @@ theorem shifted_tail_descent_small (C : CanonicalDrs H) (hr : C.r = 64 / 35)
     rw [one_div_le (by positivity) (by positivity)]
     have hinv : 1 / (l / 3) = 3 / l := by ring
     rw [hinv]
-    exact le_of_lt hik
+    exact hik
   have hu_pos : 0 < u := by dsimp [u]; positivity
   set p := 2 - l + 2 * (1 - l) / u
   set b := 2 / r - 2 / u - v ^ 2 / r
@@ -626,6 +624,13 @@ theorem shifted_tail_descent_small (C : CanonicalDrs H) (hr : C.r = 64 / 35)
   change W_pot C k - W_pot C (k + 1) = _ at hid
   dsimp only [p', p, b, u, v, i, l, r] at hsl hsq hli hq'
   linarith
+
+/-- Shifted descent once the elapsed time is at least three. -/
+theorem shifted_tail_descent_small (C : CanonicalDrs H) (hr : C.r = 64 / 35)
+    (hhi : C.lam ≤ 1 / 3) {k : ℕ} (hk : 3 ≤ (k : ℝ) * C.lam) :
+    W_pot C (k + 1) ≤ W_pot C k := by
+  apply shifted_tail_descent_small_at_startup C hr hhi
+  linarith [C.hlam]
 
 /-- Induction combining a `V`-startup `V m ≤ ‖w 0‖^2`, uniform descent from `m`, and
 three-point terminal bound to conclude the main rate for ALL `n ≥ m`. -/
