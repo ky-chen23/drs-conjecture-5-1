@@ -1,5 +1,8 @@
 # 松弛 Douglas–Rachford 分裂法的精确末次迭代收敛率
 
+[![Exact Verification & Lean 4 Build](https://github.com/ky-chen23/drs-conjecture-5-1/actions/workflows/verify.yml/badge.svg)](https://github.com/ky-chen23/drs-conjecture-5-1/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24658664.svg)](https://doi.org/10.5281/zenodo.24658664)
+
 **Abbaszadehpeivasti–Zamani 猜想 5.1（PDF 版猜想 2）的自包含精确有理计算机辅助证明**
 
 [English README](./README.md) · [英文技术报告 (PDF)](./paper/drs_conjecture_5_1.pdf) · [统一数学证明 (English)](./proof/01_main_theorem_and_proof.md) · [紧性与结构性障碍 (English)](./proof/02_tightness_and_obstacles.md) · [文献定位与声明 (English)](./proof/03_literature_and_scope.md)
@@ -8,11 +11,11 @@
 
 ## 主定理概述
 
-设 $\mathcal{H}$ 为任意实 Hilbert 空间（特别地，对任意有限维 $d \ge 1$ 包含 $\mathcal{H} = \mathbb{R}^d$），$f : \mathcal{H} \to \mathbb{R}$ 为凸且 $L$-光滑函数（$L > 0$），$g : \mathcal{H} \to \mathbb{R} \cup \{+\infty\}$ 为真闭凸函数，且极小点集非空，$s \in \arg\min_{x \in \mathcal{H}} \{F(x) := f(x) + g(x)\}$。对任意初始点 $w_1 \in \mathcal{H}$、步长 $\gamma > 0$ 与松弛因子 $\lambda > 0$，考虑**先 $f$ 后 $g$ 的松弛 Douglas–Rachford 分裂法（DRS）**：
+设 $\mathcal{H}$ 为任意实 Hilbert 空间（特别地，对任意有限维 $d \ge 1$ 包含 $\mathcal{H} = \mathbb{R}^d$），$f : \mathcal{H} \to \mathbb{R}$ 为凸且 $L$-光滑函数（$L > 0$），$g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$ 为真闭凸函数，且极小点集非空，$s \in \arg\min_{x \in \mathcal{H}} \lbrace F(x) := f(x) + g(x)\rbrace$。对任意初始点 $w_1 \in \mathcal{H}$、步长 $\gamma > 0$ 与松弛因子 $\lambda > 0$，考虑**先 $f$ 后 $g$ 的松弛 Douglas–Rachford 分裂法（DRS）**：
 
 $$
-x_k = \operatorname{prox}_{\gamma f}(w_k), \qquad
-y_k = \operatorname{prox}_{\gamma g}(2x_k - w_k), \qquad
+x_k = \mathrm{prox}_{\gamma f}(w_k), \qquad
+y_k = \mathrm{prox}_{\gamma g}(2x_k - w_k), \qquad
 w_{k+1} = w_k + \lambda(y_k - x_k).
 $$
 
@@ -62,7 +65,7 @@ python -B verify_all.py
 
 运行后将依次完成 6 个精确核验阶段（耗时 `256.66s`），并在根目录输出确定性的机器可读审计摘要 [`audit_summary.json`](./audit_summary.json)：
 
-1. **全局参数拼接与有理步长帽审计**：精确核验 11 个 $\lambda$ 子区间无缝覆盖 $(0, \frac{1+\sqrt{5}}{2}]$，且三组有理光滑帽 $\rho \in \{\frac{64}{35}, \frac{11}{6}, \frac{373}{204}\}$ 均严格满足 $(1 + \rho)^2 > 8$（即 $\rho > 2\sqrt{2}-1$）。
+1. **全局参数拼接与有理步长帽审计**：精确核验 11 个 $\lambda$ 子区间无缝覆盖 $(0, \frac{1+\sqrt{5}}{2}]$，且三组有理光滑帽 $\rho \in \lbrace \frac{64}{35}, \frac{11}{6}, \frac{373}{204}\rbrace$ 均严格满足 $(1 + \rho)^2 > 8$（即 $\rho > 2\sqrt{2}-1$）。
 2. **$N = 1$ 全局恒等式与二维紧界检验**（基于精确多元多项式 `MVPoly` 检验闭式 6 松弛 + 3 平方分解）。
 3. **小欠松弛 $(0, \frac{1}{3}]$**：$(0, \frac{1}{64}]$ 外向积分包络 + 精确 $r_*$ 末端不等式、$[\frac{1}{64}, \frac{1}{20}]$ 与 $[\frac{1}{20}, \frac{1}{14}]$ 上三角有理包络，以及 $[\frac{1}{14}, \frac{1}{3}]$ 上 2,978 个有限步格元 + 33 个二次 Bernstein 变分星形起步区间（**全部 100 个控制矩阵**已统一为纯有理主元 `LDL^T` 严格半正定证明）+ 精确多项式平移尾段。
 4. **中段欠松弛与收口区间 $[\frac{1}{3}, 1]$**：$[\frac{1}{3}, \frac{2}{3}]$ 缩放势 $V_i$、$[\frac{2}{3}, \frac{7}{9}]$ 平移势 $W_i$、三点末端 Schur 补，以及 $[\frac{7}{9}, \frac{8}{9}]$ 与 $[\frac{8}{9}, 1]$ 上消除线性轨道漂移与折点跳变的函数值重分配二参数相容势 $U_k^{(p, q)}$。

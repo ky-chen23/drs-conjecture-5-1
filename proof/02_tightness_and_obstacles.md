@@ -33,9 +33,9 @@ $$
 
 ## 2. Exact Stepsize Threshold $\gamma L = 2\sqrt{2} - 1$ (Why 1D Misses the True Limit)
 
-In one dimension ($\mathcal{H} = \mathbb{R}$), $N = 1$ actually satisfies $F(y_1) - F(s) \le \frac{\|w_1 - w^\star\|^2}{4\gamma}$ all the way up to $\gamma L \le 3$. In dimension $d \ge 2$, however, rotational coupling between $\operatorname{prox}_{\gamma f}$ and $\operatorname{prox}_{\gamma g}$ breaks the $\frac{1}{4\gamma}$ constant strictly above $r_* = 2\sqrt{2} - 1$.
+In one dimension ($\mathcal{H} = \mathbb{R}$), $N = 1$ actually satisfies $F(y_1) - F(s) \le \frac{\|w_1 - w^\star\|^2}{4\gamma}$ all the way up to $\gamma L \le 3$. In dimension $d \ge 2$, however, rotational coupling between $\mathrm{prox}_{\gamma f}$ and $\mathrm{prox}_{\gamma g}$ breaks the $\frac{1}{4\gamma}$ constant strictly above $r_* = 2\sqrt{2} - 1$.
 
-Specifically, on $\mathbb{R}^2$, let $f(z_1, z_2) = \frac{L}{2}z_1^2$ and $g = \iota_S$ be the indicator of a 1D subspace $S = \operatorname{span}\{(\sqrt{q}, \sqrt{1-q})\}$ with $q \in (0, 1)$, so $s = (0, 0)$ and $w^\star = (0, 0)$. Setting $r = \gamma L$ and $t = \frac{1 - r}{1 + r}$, the worst-case ratio at $N = 1$ over initial points $w_1 \neq 0$ equals
+Specifically, on $\mathbb{R}^2$, let $f(z_1, z_2) = \frac{L}{2}z_1^2$ and $g = \iota_S$ be the indicator of a 1D subspace $S = \mathrm{span}\lbrace (\sqrt{q}, \sqrt{1-q})\rbrace$ with $q \in (0, 1)$, so $s = (0, 0)$ and $w^\star = (0, 0)$. Setting $r = \gamma L$ and $t = \frac{1 - r}{1 + r}$, the worst-case ratio at $N = 1$ over initial points $w_1 \neq 0$ equals
 
 $$
 \sup_{w_1 \neq 0} \frac{4\gamma\big[F(y_1) - F(0)\big]}{\|w_1\|^2} = 2 r q\big(1 - q + q t^2\big).
@@ -89,7 +89,7 @@ whereas dividing by $\|w_1 - w^\star\|^2 = (1 + r)^2 = \frac{121}{16}$ gives $\f
 Two tempting proof shortcuts fail on elementary rational examples (`verify_structural_counterexamples`):
 
 1. **Objective values $F(y_k)$ are NOT monotone decreasing—even from the global minimum**:
-   On $\mathbb{R}^2$, let $\gamma = \frac{1}{2}$, $\lambda = 1$, $f(z_1, z_2) = \frac{1}{2}z_1^2$, $g = \iota_{\{z_1 = z_2\}}$, and $w_1 = (3, -1)^\top$. Then
+   On $\mathbb{R}^2$, let $\gamma = \frac{1}{2}$, $\lambda = 1$, $f(z_1, z_2) = \frac{1}{2}z_1^2$, $g = \iota_{\lbrace z_1 = z_2\rbrace }$, and $w_1 = (3, -1)^\top$. Then
    $$
    x_1 = (2, -1)^\top, \quad y_1 = (0, 0)^\top = s \implies F(y_1) = 0 = F(s),
    $$
@@ -137,4 +137,4 @@ $$
 
 (for instance, at the rational point $z = 12$, i.e. $c = 1/12$, the ratio equals $\frac{31}{2} = 15.5 < \frac{243}{8}$).
 
-Moving the startup horizon from $k = 6$ to $k = 10$ raises this analytical ceiling, and splitting $[7/5, 81/50]$ into four subcells reduces the backward-accumulated weight at $k = 10$ down to $\delta_{10} \in \{0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\} \subset [0, 4.625]$, comfortably below the $k = 10$ linear Huber cap on every subcell.
+Moving the startup horizon from $k = 6$ to $k = 10$ raises this analytical ceiling, and splitting $[7/5, 81/50]$ into four subcells reduces the backward-accumulated weight at $k = 10$ down to $\delta_{10} \in \lbrace 0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\rbrace  \subset [0, 4.625]$, comfortably below the $k = 10$ linear Huber cap on every subcell.

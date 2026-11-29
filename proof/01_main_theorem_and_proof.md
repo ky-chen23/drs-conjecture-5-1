@@ -11,15 +11,15 @@ $$
 under the following standard assumptions:
 
 1. $f : \mathcal{H} \to \mathbb{R}$ is convex and $L$-smooth ($L > 0$), i.e., differentiable everywhere with $\|\nabla f(x) - \nabla f(y)\| \le L\|x - y\|$ for all $x, y \in \mathcal{H}$;
-2. $g : \mathcal{H} \to \mathbb{R} \cup \{+\infty\}$ is proper, lower semicontinuous (closed), and convex;
+2. $g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$ is proper, lower semicontinuous (closed), and convex;
 3. $\arg\min_{x \in \mathcal{H}} F(x) \neq \emptyset$. Fix any minimizer $s \in \arg\min F$; by first-order optimality, $-\nabla f(s) \in \partial g(s)$, and $w^\star := s + \gamma \nabla f(s)$ is a fixed point of the Douglas–Rachford operator for every stepsize $\gamma > 0$.
 
-Given an arbitrary initial governing point $w_1 \in \mathcal{H}$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, the **first-$f$-then-$g$ relaxed Douglas–Rachford splitting (DRS)** iteration generates $(x_k, y_k, w_{k+1})_{k \ge 1}$ via
+Given an arbitrary initial governing point $w_1 \in \mathcal{H}$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, the **first $f$, then $g$** relaxed Douglas–Rachford splitting (DRS) iteration generates $(x_k, y_k, w_{k+1})_{k \ge 1}$ via
 
 $$
 \begin{aligned}
-x_k &= \operatorname{prox}_{\gamma f}(w_k), \\
-y_k &= \operatorname{prox}_{\gamma g}(2x_k - w_k), \\
+x_k &= \mathrm{prox}_{\gamma f}(w_k), \\
+y_k &= \mathrm{prox}_{\gamma g}(2x_k - w_k), \\
 w_{k+1} &= w_k + \lambda(y_k - x_k).
 \end{aligned}
 $$
@@ -55,17 +55,17 @@ $$
 \quad \text{(or an intermediate Lyapunov difference)}
 $$
 
-to an exact conical combination of valid scalar convex/cocoercive inequalities $\sum_\alpha \mu_\alpha \mathcal{I}_\alpha$ ($\mu_\alpha \ge 0$) plus a positive-semidefinite quadratic form $\sum_{i,j=1}^m M_{ij}\langle u_i, u_j\rangle$ ($M \succeq 0$) in finitely many Hilbert-space vectors $u_1, \dots, u_m \in \mathcal{H}$. Because the Gram matrix $G_{ij} = \langle u_i, u_j\rangle_{\mathcal{H}}$ of any finite tuple in any real Hilbert space $\mathcal{H}$ is symmetric positive semidefinite, $\sum_{i,j} M_{ij}\langle u_i, u_j\rangle = \operatorname{tr}(M G) \ge 0$ holds identically without any restriction on the dimension of $\mathcal{H}$.
+to an exact conical combination of valid scalar convex/cocoercive inequalities $\sum_\alpha \mu_\alpha \mathcal{I}_\alpha$ ($\mu_\alpha \ge 0$) plus a positive-semidefinite quadratic form $\sum_{i,j=1}^m M_{ij}\langle u_i, u_j\rangle$ ($M \succeq 0$) in finitely many Hilbert-space vectors $u_1, \dots, u_m \in \mathcal{H}$. Because the Gram matrix $G_{ij} = \langle u_i, u_j\rangle_{\mathcal{H}}$ of any finite tuple in any real Hilbert space $\mathcal{H}$ is symmetric positive semidefinite, $\sum_{i,j} M_{ij}\langle u_i, u_j\rangle = \mathrm{tr}(M G) \ge 0$ holds identically without any restriction on the dimension of $\mathcal{H}$.
 
 #### Corollary 1.3 (Exact Last-Iterate Rate of Constant-Relaxation Proximal Point Algorithm up to $\varphi$)
 
-Take $f \equiv 0$. Then $f$ is convex and $L$-smooth for every $L > 0$, so choosing $L = r_*/\gamma$ satisfies $\gamma L \le r_*$ for **every** stepsize $\gamma > 0$. Since $\operatorname{prox}_{\gamma f} = \operatorname{Id}$, the iteration reduces to the constant-relaxation Proximal Point Algorithm (RPPA)
+Take $f \equiv 0$. Then $f$ is convex and $L$-smooth for every $L > 0$, so choosing $L = r_*/\gamma$ satisfies $\gamma L \le r_*$ for **every** stepsize $\gamma > 0$. Since $\mathrm{prox}_{\gamma f} = \mathrm{Id}$, the iteration reduces to the constant-relaxation Proximal Point Algorithm (RPPA)
 
 $$
-y_k = \operatorname{prox}_{\gamma g}(w_k), \qquad w_{k+1} = (1 - \lambda)w_k + \lambda y_k.
+y_k = \mathrm{prox}_{\gamma g}(w_k), \qquad w_{k+1} = (1 - \lambda)w_k + \lambda y_k.
 $$
 
-Theorem 1.1 immediately yields, for **every** $\gamma > 0$, **every** $0 < \lambda \le \frac{1+\sqrt{5}}{2}$, **every** proper closed convex $g : \mathcal{H} \to \mathbb{R} \cup \{+\infty\}$, and **every** integer $N \ge 1$,
+Theorem 1.1 immediately yields, for **every** $\gamma > 0$, **every** $0 < \lambda \le \frac{1+\sqrt{5}}{2}$, **every** proper closed convex $g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$, and **every** integer $N \ge 1$,
 
 $$
 g(y_N) - g(s) \le \frac{\|w_1 - s\|^2}{4\gamma\big[1 + (N - 1)\lambda\big]}.
@@ -125,7 +125,7 @@ Every certificate uses **only** the following exact inequalities valid for all s
 
 ## 3. Horizon $N = 1$ Across All $\lambda > 0$ and $0 < \gamma L \le 2\sqrt{2}-1$
 
-Because $y_1 = \operatorname{prox}_{\gamma g}(2x_1 - w_1)$ is computed **before** the relaxation update $w_2 = w_1 + \lambda(y_1 - x_1)$, the $N = 1$ bound is completely independent of $\lambda$. Rescaling gradients in unit-$L$ coordinates ($x_1 = w_1 - r a$, $y_1 = w_1 - 2r a - r b$, $c = \nabla f(y_1)$), direct polynomial expansion (verified in exact `MVPoly` polynomial arithmetic in [`verifier/bernstein_core.py`](../verifier/bernstein_core.py), `verify_one_step_theorem`, and formally proved in Lean 4 as `DrsConjecture.drs_one_step_bound`) gives the **exact universal identity**
+Because $y_1 = \mathrm{prox}_{\gamma g}(2x_1 - w_1)$ is computed **before** the relaxation update $w_2 = w_1 + \lambda(y_1 - x_1)$, the $N = 1$ bound is completely independent of $\lambda$. Rescaling gradients in unit-$L$ coordinates ($x_1 = w_1 - r a$, $y_1 = w_1 - 2r a - r b$, $c = \nabla f(y_1)$), direct polynomial expansion (verified in exact `MVPoly` polynomial arithmetic in [`verifier/bernstein_core.py`](../verifier/bernstein_core.py), `verify_one_step_theorem`, and formally proved in Lean 4 as `DrsConjecture.drs_one_step_bound`) gives the **exact universal identity**
 
 $$
 \begin{aligned}
@@ -214,7 +214,7 @@ W_i := E_i - \frac{(i - 2)\lambda}{\rho}\|a_i\|^2 \qquad (i \ge 2).
 $$
 
 - **Finite prefix $2 \le N < m(\lambda) := \lfloor 3/\lambda \rfloor + 1$** ($T < 3$): Verified directly across 2,978 adaptive dyadic $(\lambda, T)$ cells with maximum rational budget $\frac{99917957}{100000000} < 1$.
-- **Variational star-startup $R^2 \ge W_{m(\lambda)}$**: For $m = m(\lambda) \in \{10, \dots, 43\}$ (covering $(3/m, \min(1/3, 3/(m-1))]$ across 33 intervals, plus $m = 9$ at $\lambda = 1/3$), pairing only the star of interpolation inequalities between step $i < m$ and step $m$ (plus anchors at $0$) with closed-form rational weights clears all $\lambda$-denominators after multiplication by $\lambda$, yielding a quadratic matrix polynomial $M_m(\lambda)$ of size $(2m - 1) \times (2m - 1)$. On each subinterval $[a, b]$, $M_m(\lambda)$ is certified positive semidefinite by checking its quadratic Bernstein control matrices $M_m(a)$, $2 M_m(\frac{a+b}{2}) - \frac{M_m(a) + M_m(b)}{2}$, and $M_m(b)$ via exact rational pivoted $P M P^\top = L D L^\top$ factorization (`pivoted_ldlt_psd`, all **100 Bernstein control matrices** verified in exact `fractions.Fraction` arithmetic via `verify_star_startup_interval`).
+- **Variational star-startup $R^2 \ge W_{m(\lambda)}$**: For $m = m(\lambda) \in \lbrace 10, \dots, 43\rbrace$ (covering $(3/m, \min(1/3, 3/(m-1))]$ across 33 intervals, plus $m = 9$ at $\lambda = 1/3$), pairing only the star of interpolation inequalities between step $i < m$ and step $m$ (plus anchors at $0$) with closed-form rational weights clears all $\lambda$-denominators after multiplication by $\lambda$, yielding a quadratic matrix polynomial $M_m(\lambda)$ of size $(2m - 1) \times (2m - 1)$. On each subinterval $[a, b]$, $M_m(\lambda)$ is certified positive semidefinite by checking its quadratic Bernstein control matrices $M_m(a)$, $2 M_m(\frac{a+b}{2}) - \frac{M_m(a) + M_m(b)}{2}$, and $M_m(b)$ via exact rational pivoted $P M P^\top = L D L^\top$ factorization (`pivoted_ldlt_psd`, all **100 Bernstein control matrices** verified in exact `fractions.Fraction` arithmetic via `verify_star_startup_interval`).
 - **Infinite tail $i \ge m(\lambda)$ and terminal**: Once $t_i = (i-1)\lambda \ge 3$ and $\lambda \le 1/3$, the $2 \times 2$ quadratic form in $(D_i, B_i)$ inside $W_i - W_{i+1}$ has strictly positive diagonal entries $p = 2 - \lambda + \frac{2(1-\lambda)v}{\lambda} > 0$, $b = \frac{2}{\rho} - \frac{2v}{\lambda} - \frac{v^2}{\rho} > 0$ and concave determinant in $v = 1/i \in (0, \lambda/3]$, verified positive at both endpoints $v = 0$ and $v = \lambda/3$ in exact `MVPoly` polynomial arithmetic and formally proved in Lean 4 (`DrsConjecture.shifted_tail_descent_small`). And since $(i - 2)\lambda < (i - 1)\lambda = T$, $W_N \ge E_N - \frac{T}{\rho}\|a_N\|^2 \ge 4(1 + T)[f(y_N) + g(y_N)]$ holds by the scaled three-point terminal determinant for all $T \ge 3 > 1$.
 
 ---
@@ -230,7 +230,7 @@ At $\rho = 11/6 > r_*$, let $V_i := E_i - \frac{(i - 1)\lambda}{\rho}\|a_i\|^2$ 
    Since $W_N \ge V_N$ for all $N \ge 2$, both $V_N$ and $W_N$ dominate $4(1 + T)[f(y_N) + g(y_N)]$ whenever $(N - 1)\lambda \ge 1$.
 2. **Regime 5: $\lambda \in [1/3, 2/3]$** ([`01_interval_1_3_to_2_3.json`](../certificates/01_interval_1_3_to_2_3.json)):
    - Fixed-horizon rational Bernstein certificates prove $N = 2..7$ on $[1/3, 1/2]$ and $N = 2..5$ on $[1/2, 2/3]$.
-   - Exact rational `LDL^T` startup certificates prove $R^2 \ge V_m$ for $m \in \{6, 7\}$ on $[1/2, 2/3]$ (giving $N = 6, 7$ since $(m-1)\lambda \ge 5/2 \ge 1$) and for $m \in \{8, 9, 10\}$ on $[1/3, 2/3]$ (giving $N = 8, 9, 10$ since $(m-1)\lambda \ge 7/3 \ge 1$).
+   - Exact rational `LDL^T` startup certificates prove $R^2 \ge V_m$ for $m \in \lbrace 6, 7\rbrace$ on $[1/2, 2/3]$ (giving $N = 6, 7$ since $(m-1)\lambda \ge 5/2 \ge 1$) and for $m \in \lbrace 8, 9, 10\rbrace$ on $[1/3, 2/3]$ (giving $N = 8, 9, 10$ since $(m-1)\lambda \ge 7/3 \ge 1$).
    - For all $i \ge 10$ on $[1/3, 2/3]$, $V_i - V_{i+1}$ reduces to a $2 \times 2$ form in $(D_i, B_i)$ whose determinant is concave in $v = 1/i \in [0, 1/10]$ and strictly positive at $v = 0$ and $v = 1/10$. Thus $R^2 \ge V_{10} \ge V_{11} \ge \dots \ge V_N \ge 4 A_N[f(y_N)+g(y_N)]$ for all $N \ge 10$.
 3. **Regime 6: $\lambda \in [2/3, 7/9]$** ([`02_interval_2_3_to_7_9.json`](../certificates/02_interval_2_3_to_7_9.json)):
    - Fixed-horizon rational Bernstein certificates prove $N = 2..5$ on $[2/3, 7/9]$.
@@ -307,7 +307,7 @@ $$
    - **Horizons $N \ge 3$ via rational superset $[7/5, 81/50] \supset [7/5, \varphi]$**: Since $(2 \cdot \frac{81}{50} - 1)^2 = \frac{3136}{625} > 5$, we have $\varphi < \frac{81}{50} = 1.62$, and for $N \ge 3$ the rational bound extends slightly past $\varphi$ up to $81/50$:
      - $N = 3..7$: rational Bernstein certificates in `07_interval_7_5_to_phi_base.json`;
      - $N = 8, 9$: subinterval rational Bernstein certificates in [`08_interval_7_5_to_phi_split.json`](../certificates/08_interval_7_5_to_phi_split.json);
-     - $N \ge 10$: Partition $[7/5, 81/50]$ into four subcells $[7/5, 29/20], [29/20, 3/2], [3/2, 39/25], [39/25, 81/50]$. On each subcell, an exact $k = 10$ startup $R^2 \ge U_{10}^{\text{over}} + \delta_{10}\|a_{10}\|^2$ ($\delta_{10} \in \{0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\}$) feeds into 35 exact single-step bridges $U_k^{\text{over}} + \delta_k\|a_k\|^2 \ge U_{k+1}^{\text{over}} + \delta_{k+1}\|a_{k+1}\|^2$ ($k = 10, \dots, 44$) reaching $\delta_{45} = 0$, followed by 19 common unaugmented bridges $U_k^{\text{over}} \ge U_{k+1}^{\text{over}}$ ($k = 45, \dots, 63$), uniform descent $U_k^{\text{over}} \ge U_{k+1}^{\text{over}}$ for all $k \ge 64$, and uniform terminal $U_k^{\text{over}} \ge 4 A_k[f(y_k)+g(y_k)]$ for all $k \ge 1$. Because $\delta_k \ge 0$ at every step, $R^2 \ge U_N^{\text{over}} + \delta_N\|a_N\|^2 \ge U_N^{\text{over}} \ge 4 A_N[f(y_N)+g(y_N)]$ holds for every integer $N \ge 10$.
+     - $N \ge 10$: Partition $[7/5, 81/50]$ into four subcells $[7/5, 29/20], [29/20, 3/2], [3/2, 39/25], [39/25, 81/50]$. On each subcell, an exact $k = 10$ startup $R^2 \ge U_{10}^{\text{over}} + \delta_{10}\|a_{10}\|^2$ ($\delta_{10} \in \lbrace 0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\rbrace$) feeds into 35 exact single-step bridges $U_k^{\text{over}} + \delta_k\|a_k\|^2 \ge U_{k+1}^{\text{over}} + \delta_{k+1}\|a_{k+1}\|^2$ ($k = 10, \dots, 44$) reaching $\delta_{45} = 0$, followed by 19 common unaugmented bridges $U_k^{\text{over}} \ge U_{k+1}^{\text{over}}$ ($k = 45, \dots, 63$), uniform descent $U_k^{\text{over}} \ge U_{k+1}^{\text{over}}$ for all $k \ge 64$, and uniform terminal $U_k^{\text{over}} \ge 4 A_k[f(y_k)+g(y_k)]$ for all $k \ge 1$. Because $\delta_k \ge 0$ at every step, $R^2 \ge U_N^{\text{over}} + \delta_N\|a_N\|^2 \ge U_N^{\text{over}} \ge 4 A_N[f(y_N)+g(y_N)]$ holds for every integer $N \ge 10$.
      - *Structural necessity probe*: A dedicated conic SDP search tested whether the 159 bridge links ($k = 10 \to 45 \to 64$) could be replaced by a 7-feature affine-in-$k$ uniform tail descent starting at $m \le 32$ over the full interval $[7/5, 81/50]$, halves $[7/5, 3/2], [3/2, 81/50]$, or quarters $[7/5, 29/20], [29/20, 3/2], [3/2, 39/25], [39/25, 81/50]$ at $\rho = 373/204$; all seven conic SDP instances returned infeasible (`NONE in m<=32`), confirming that the verified `LDL^T` bridges in `07`/`08` remain essential.
 
 ---

@@ -1,5 +1,8 @@
 # Exact Non-Ergodic Convergence Rate of Relaxed Douglas–Rachford Splitting
 
+[![Exact Verification & Lean 4 Build](https://github.com/ky-chen23/drs-conjecture-5-1/actions/workflows/verify.yml/badge.svg)](https://github.com/ky-chen23/drs-conjecture-5-1/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24658664.svg)](https://doi.org/10.5281/zenodo.24658664)
+
 **A Self-Contained, Exact Rational Computer-Assisted Proof of Abbaszadehpeivasti–Zamani Conjecture 5.1**
 
 [中文导读 (Chinese Overview)](./README_zh.md) · [Technical Report (PDF)](./paper/drs_conjecture_5_1.pdf) · [Unified Mathematical Proof](./proof/01_main_theorem_and_proof.md) · [Tightness & Obstacles](./proof/02_tightness_and_obstacles.md) · [Literature & Scope](./proof/03_literature_and_scope.md)
@@ -8,11 +11,11 @@
 
 ## Main Theorem
 
-Let $\mathcal{H}$ be any real Hilbert space (in particular $\mathbb{R}^d$ for any $d \ge 1$), let $f : \mathcal{H} \to \mathbb{R}$ be convex and $L$-smooth ($L > 0$), let $g : \mathcal{H} \to \mathbb{R} \cup \{+\infty\}$ be proper, closed, and convex, and let $s \in \arg\min_{x \in \mathcal{H}} \{F(x) := f(x) + g(x)\}$. For any initial point $w_1 \in \mathcal{H}$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, consider the **first-$f$-then-$g$ relaxed Douglas–Rachford splitting (DRS)** iteration
+Let $\mathcal{H}$ be any real Hilbert space (in particular $\mathbb{R}^d$ for any $d \ge 1$), let $f : \mathcal{H} \to \mathbb{R}$ be convex and $L$-smooth ($L > 0$), let $g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$ be proper, closed, and convex, and let $s \in \arg\min_{x \in \mathcal{H}} \lbrace F(x) := f(x) + g(x)\rbrace$. For any initial point $w_1 \in \mathcal{H}$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, consider the **first $f$, then $g$** relaxed Douglas–Rachford splitting (DRS) iteration
 
 $$
-x_k = \operatorname{prox}_{\gamma f}(w_k), \qquad
-y_k = \operatorname{prox}_{\gamma g}(2x_k - w_k), \qquad
+x_k = \mathrm{prox}_{\gamma f}(w_k), \qquad
+y_k = \mathrm{prox}_{\gamma g}(2x_k - w_k), \qquad
 w_{k+1} = w_k + \lambda(y_k - x_k).
 $$
 
@@ -62,9 +65,9 @@ python -B verify_all.py
 
 Running `verify_all.py` executes all six verification stages end-to-end (`256.66s`) and writes a deterministic machine-readable audit report to [`audit_summary.json`](./audit_summary.json):
 
-1. **Global partition & rational stepsize cap check**: Verifies exact endpoint tiling of $(0, \frac{1+\sqrt{5}}{2}]$ across all 11 $\lambda$-regimes and confirms $(1 + \rho)^2 > 8$ ($\rho > 2\sqrt{2}-1$) for every rational smoothness cap $\rho \in \{\frac{64}{35}, \frac{11}{6}, \frac{373}{204}\}$.
+1. **Global partition & rational stepsize cap check**: Verifies exact endpoint tiling of $(0, \frac{1+\sqrt{5}}{2}]$ across all 11 $\lambda$-regimes and confirms $(1 + \rho)^2 > 8$ ($\rho > 2\sqrt{2}-1$) for every rational smoothness cap $\rho \in \lbrace \frac{64}{35}, \frac{11}{6}, \frac{373}{204}\rbrace$.
 2. **Horizon $N = 1$**: Exact `MVPoly` verification of the closed-form 6-slack + 3-square identity up to $2\sqrt{2} - 1$ and the 2D boundary sharpness construction.
-3. **Small under-relaxation $(0, \frac{1}{3}]$**: Outward-rounded rational integral/triangular envelopes on $(0, \frac{1}{64}]$, $[\frac{1}{64}, \frac{1}{20}]$, $[\frac{1}{20}, \frac{1}{14}]$, plus 2,978 finite-prefix cells, 33 quadratic Bernstein variational star-startup intervals ($m(\lambda) = \lfloor 3/\lambda \rfloor + 1 \in \{10,\dots,43\}$ with all **100 Bernstein control matrices** certified via exact rational pivoted `LDL^T`), and exact polynomial shifted tail on $[\frac{1}{14}, \frac{1}{3}]$.
+3. **Small under-relaxation $(0, \frac{1}{3}]$**: Outward-rounded rational integral/triangular envelopes on $(0, \frac{1}{64}]$, $[\frac{1}{64}, \frac{1}{20}]$, $[\frac{1}{20}, \frac{1}{14}]$, plus 2,978 finite-prefix cells, 33 quadratic Bernstein variational star-startup intervals ($m(\lambda) = \lfloor 3/\lambda \rfloor + 1 \in \lbrace 10,\dots,43\rbrace$ with all **100 Bernstein control matrices** certified via exact rational pivoted `LDL^T`), and exact polynomial shifted tail on $[\frac{1}{14}, \frac{1}{3}]$.
 4. **Mid under-relaxation & final gap $[\frac{1}{3}, 1]$**: Scaled potential $V_i$ on $[\frac{1}{3}, \frac{2}{3}]$, shifted potential $W_i$ on $[\frac{2}{3}, \frac{7}{9}]$, exact polynomial three-point terminal Schur complement, and the function-value redistributed 2-parameter compatible potential $U_k^{(p, q)}$ closing $[\frac{7}{9}, \frac{8}{9}]$ and $[\frac{8}{9}, 1]$.
 5. **Over-relaxation & golden-ratio corner $[1, \frac{1+\sqrt{5}}{2}]$**: 7-feature over-relaxed potential $U_k^{\text{over}}$ on $[1, \frac{6}{5}]$ and $[\frac{6}{5}, \frac{7}{5}]$, exact golden-ratio block decomposition for $N = 2$ on $[\frac{37}{25}, \frac{1+\sqrt{5}}{2}]$, and 4-cell split backward gradient bridges ($k = 10 \to 45 \to 64$) + uniform tail descent ($k \ge 64$) on $[\frac{7}{5}, \frac{81}{50}] \supset [\frac{7}{5}, \frac{1+\sqrt{5}}{2}]$. *(Note: An exploratory conic SDP search for a direct 7-feature affine-in-$k$ uniform tail descent at $m \le 32$ across $[7/5, 81/50]$, halves, and quarters returned infeasible everywhere, confirming why the 159 exact rational `LDL^T` bridges in `07`/`08` are retained intact.)*
 6. **Independent sanity & fault-injection self-tests**: 350 exact sharpness trajectories, 2D non-monotonicity and ADMM non-domination counterexamples, 15 rational Huber + $|z|$ kink trajectories, and negative/asymmetric matrix rejection checks.

@@ -6,6 +6,7 @@ authors:
   - family-names: Chen
     given-names: Keyu
 date-released: "2026-11-30"
+doi: "10.5281/zenodo.24658664"
 license: MIT
 repository-code: "https://github.com/ky-chen23/drs-conjecture-5-1"
 keywords:

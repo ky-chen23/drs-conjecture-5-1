@@ -4,7 +4,7 @@ This directory contains the **Lean 4 + Mathlib formalization** of the core dimen
 
 All modules compile cleanly under **`leanprover/lean4:v4.28.0`** with **zero `sorry`**:
 - All **17 core/engine theorems** depend **only on the three standard axioms** (`[propext, Classical.choice, Quot.sound]`).
-- The **2 end-to-end all-$N$ interval theorems** (`drs_bound_interval_1_3_to_2_3`, `drs_bound_interval_2_3_to_7_9`) additionally use `native_decide` strictly on the 20 concrete integer certificate leaf checks (`[propext, Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound]`).
+- The **2 end-to-end all-`N` interval theorems** (`drs_bound_interval_1_3_to_2_3`, `drs_bound_interval_2_3_to_7_9`) additionally use `native_decide` strictly on the 20 concrete integer certificate leaf checks (`[propext, Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound]`).
 - Remaining regimes (`(0, 1/3]` and `[7/9, φ]`) are fully certified in exact rational arithmetic by `../tiny_kernel.py` and `../verify_all.py`; their Lean 4 certificate replay and top-level `conjecture_5_1` assembly are planned for a future release.
 
 ---
