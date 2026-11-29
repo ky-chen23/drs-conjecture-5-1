@@ -1,6 +1,6 @@
 # Lean 4 + Mathlib Formalization (`DrsConjecture`)
 
-This directory contains the **Lean 4 + Mathlib formalization** of the core dimension-free functional analysis, Hilbert-space kernel soundness, closed-form boundary theorems, global sharpness construction, universal infinite-tail descent machinery, pure-kernel reflective integer certificate engine, and the first two complete all $N$ interval proofs ($\lambda \in [\frac{1}{3}, \frac{2}{3}]$ and $\lambda \in [\frac{2}{3}, \frac{7}{9}]$) for Abbaszadehpeivasti–Zamani Conjecture 5.1 (`arXiv:2509.06676v2`).
+This directory contains the **Lean 4 + Mathlib formalization** of the core dimension-free functional analysis, Hilbert-space kernel soundness, closed-form boundary theorems, global sharpness construction, universal infinite-tail descent machinery, pure-kernel reflective integer certificate engine, and the first two complete all $`N`$ interval proofs ($`\lambda \in [\frac{1}{3}, \frac{2}{3}]`$ and $`\lambda \in [\frac{2}{3}, \frac{7}{9}]`$) for Abbaszadehpeivasti–Zamani Conjecture 5.1 (`arXiv:2509.06676v2`).
 
 All modules compile cleanly under **`leanprover/lean4:v4.28.0`** with **zero `sorry`**:
 - All **17 core/engine theorems** depend **only on the three standard axioms** (`[propext, Classical.choice, Quot.sound]`).
@@ -31,8 +31,8 @@ All modules compile cleanly under **`leanprover/lean4:v4.28.0`** with **zero `so
 
 ## Architecture: Lean 4 Formalization + Pure Stdlib Exact Replay
 
-- **In Lean 4 (`./`)**: Every dimension-free functional/operator setup, gauge reduction, Gram/Bernstein/Positivstellensatz soundness theorem, $N = 1$ theorem, $N = 2$ golden-ratio corner theorem, 1D global tightness & 2D sharpness theorems, all three universal algebraic infinite-tail descent + induction theorems, the pure-kernel integer Bareiss/Bernstein certificate replay engine, and complete all $N$ interval proofs covering $\lambda \in [\frac{1}{3}, \frac{7}{9}]$ are **formally verified in Lean 4**.
-- **In Python Stdlib (`../tiny_kernel.py` and `../verify_all.py`)**: All finite-horizon matrix certificates and numerical/grid envelope bounds across the full parameter rectangle $(0, 2\sqrt{2}-1] \times (0, \frac{1+\sqrt{5}}{2}]$ (all 275 JSON certificate bundles in `../certificates/`, including all 159 rational `LDL^T` corner bridges in `07`/`08`, plus the 33 Bernstein star-startup matrices and `(0, 1/3]` prefix/envelope checks) are verified in **exact unbounded-precision rational arithmetic (`fractions.Fraction`) and exact `MVPoly` polynomial arithmetic** with zero floating-point tolerances and zero external dependencies.
+- **In Lean 4 (`./`)**: Every dimension-free functional/operator setup, gauge reduction, Gram/Bernstein/Positivstellensatz soundness theorem, $`N = 1`$ theorem, $`N = 2`$ golden-ratio corner theorem, 1D global tightness & 2D sharpness theorems, all three universal algebraic infinite-tail descent + induction theorems, the pure-kernel integer Bareiss/Bernstein certificate replay engine, and complete all $`N`$ interval proofs covering $`\lambda \in [\frac{1}{3}, \frac{7}{9}]`$ are **formally verified in Lean 4**.
+- **In Python Stdlib (`../tiny_kernel.py` and `../verify_all.py`)**: All finite-horizon matrix certificates and numerical/grid envelope bounds across the full parameter rectangle $`(0, 2\sqrt{2}-1] \times (0, \frac{1+\sqrt{5}}{2}]`$ (all 275 JSON certificate bundles in `../certificates/`, including all 159 rational `LDL^T` corner bridges in `07`/`08`, plus the 33 Bernstein star-startup matrices and `(0, 1/3]` prefix/envelope checks) are verified in **exact unbounded-precision rational arithmetic (`fractions.Fraction`) and exact `MVPoly` polynomial arithmetic** with zero floating-point tolerances and zero external dependencies.
 
 ---
 
