@@ -1,0 +1,445 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\setlength{\emergencystretch}{2em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\prox}{prox}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Id}{Id}
+\DeclareMathOperator{\Span}{span}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Hcal}{\mathcal{H}}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\norm}[1]{\| #1 \|}
+
+\title{\textbf{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting:}\\
+\large A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture~5.1}
+
+\author{Keyu Chen}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve Conjecture~5.1 (numbered Conjecture~2 in the PDF version) of Abbaszadehpeivasti and Zamani (\texttt{arXiv:2509.06676v2}) in full, including both irrational upper boundary endpoints. For the composite convex optimization problem $\min_{x\in\Hcal} \{F(x) := f(x) + g(x)\}$ over an arbitrary real Hilbert space $\Hcal$, where $f:\Hcal\to\R$ is convex and $L$-smooth ($L>0$) and $g:\Hcal\to\R\cup\{+\infty\}$ is proper, closed, and convex with a minimizer $s\in\argmin F$, we prove that the first-$f$-then-$g$ relaxed Douglas--Rachford splitting (DRS) iteration satisfies the exact last-iterate bound
+\[
+F(y_N) - F(s) \le \frac{\norm{w_1 - s - \gamma \nabla f(s)}^2}{4\gamma\,[1 + (N-1)\lambda]}
+\]
+for every integer $N \ge 1$, every initial point $w_1 \in \Hcal$, and all parameters in the half-closed rectangle $0 < \gamma L \le 2\sqrt{2} - 1$ and $0 < \lambda \le \varphi := \frac{1+\sqrt{5}}{2}$. The bound is globally tight at every $(\gamma,L,\lambda,N)$ in 1D, and neither upper threshold $2\sqrt{2}-1$ nor $\varphi$ can be enlarged. Setting $f \equiv 0$ immediately yields the exact general-dimensional last-iterate objective rate for the constant-relaxation Proximal Point Algorithm (RPPA) up to the sharp golden-ratio limit $\lambda \le \varphi$, extending Wang--Ma--Yang--Zhou (2024, $\lambda \le \sqrt{2}$) across $(\sqrt{2},\varphi]$.
+
+Our proof partitions $(0,\varphi]$ into $11$ contiguous regimes governed by four complementary exact Lyapunov and energy-envelope engines. No numerical solver or floating-point tolerance is trusted: every multiplier, multivariate polynomial identity, outward-rounded envelope, and pivoted $PMP^\top = LDL^\top$ positive-semidefinite factorization across all $275$ rational certificates ($763$ PSD matrices, $13{,}522$ exact pivots) and $100$ Bernstein star-startup control matrices is audited in exact unbounded-precision rational arithmetic using only the Python standard library. In addition, the dimension-free Hilbert-space core, closed-form boundary theorems, global sharpness constructions, universal infinite-tail descent theorems, reflective integer Bareiss/Bernstein replay engine, and complete all-$N$ proofs on $\lambda \in [\frac{1}{3},\frac{7}{9}]$ are formally verified in Lean~4 + Mathlib (\texttt{v4.28.0}) with zero \texttt{sorry}.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+\section{Introduction, Main Theorem, and Corollaries}
+
+Let $\Hcal$ be an arbitrary real Hilbert space (in particular $\Hcal = \R^d$ for any finite dimension $d \ge 1$) with inner product $\ip{\cdot}{\cdot}$ and induced norm $\norm{\cdot}$. Consider the composite convex optimization problem
+\begin{equation}\label{eq:problem}
+\min_{x \in \Hcal} \; F(x) := f(x) + g(x)
+\end{equation}
+under the standard assumptions:
+\begin{enumerate}[label=(\roman*)]
+\item $f : \Hcal \to \R$ is convex and $L$-smooth ($L > 0$), i.e., Fr\'echet differentiable everywhere with $\norm{\nabla f(x) - \nabla f(y)} \le L\norm{x - y}$ for all $x,y \in \Hcal$;
+\item $g : \Hcal \to \R \cup \{+\infty\}$ is proper, lower semicontinuous (closed), and convex;
+\item $\argmin_{x \in \Hcal} F(x) \neq \emptyset$. Fix $s \in \argmin F$; by first-order optimality, $-\nabla f(s) \in \partial g(s)$ and $w^\star := s + \gamma \nabla f(s)$ is a fixed point of the Douglas--Rachford operator for every stepsize $\gamma > 0$.
+\end{enumerate}
+
+Given an arbitrary initial governing point $w_1 \in \Hcal$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, the \emph{first-$f$-then-$g$ relaxed Douglas--Rachford splitting (DRS)} iteration generates $(x_k, y_k, w_{k+1})_{k \ge 1}$ via
+\begin{equation}\label{eq:drs}
+x_k = \prox_{\gamma f}(w_k), \qquad
+y_k = \prox_{\gamma g}(2x_k - w_k), \qquad
+w_{k+1} = w_k + \lambda(y_k - x_k).
+\end{equation}
+
+In Section~5 of \cite{AbbaszadehpeivastiZamani2025} (\texttt{arXiv:2509.06676v2}, posted September~13, 2025), Abbaszadehpeivasti and Zamani conjectured the exact non-ergodic (last-iterate) objective suboptimality bound on the open rectangle $0 < \gamma L < 2\sqrt{2}-1$, $0 < \lambda < \frac{1+\sqrt{5}}{2}$ (numbered \emph{Conjecture~5.1} in the arXiv HTML version and \emph{Conjecture~2} on page~11 of the arXiv PDF version; see Table~\ref{tab:dual-numbering}). Our main result resolves this conjecture across the entire half-closed rectangle, including both irrational upper endpoints.
+
+\begin{theorem}[Exact Last-Iterate Rate of Relaxed DRS]\label{thm:main}
+Let $f : \Hcal \to \R$ be convex and $L$-smooth ($L>0$), let $g : \Hcal \to \R \cup \{+\infty\}$ be proper, closed, and convex on a real Hilbert space $\Hcal$, and let $s \in \argmin(f+g)$. If
+\begin{equation}\label{eq:domain}
+0 < \gamma L \le r_* := 2\sqrt{2} - 1 \approx 1.828427, \qquad
+0 < \lambda \le \varphi := \frac{1 + \sqrt{5}}{2} \approx 1.618034,
+\end{equation}
+then for every initial point $w_1 \in \Hcal$ and every integer $N \ge 1$,
+\begin{equation}\label{eq:main-bound}
+F(y_N) - F(s) \le \frac{\norm{w_1 - s - \gamma\nabla f(s)}^2}{4\gamma\,[1 + (N-1)\lambda]}.
+\end{equation}
+Moreover, \eqref{eq:main-bound} is globally tight: for every $(\gamma,L,\lambda,N)$ satisfying \eqref{eq:domain} and every $R > 0$, equality holds in one dimension ($\Hcal = \R$) for $f \equiv 0$, $g(z) = \frac{R}{2\gamma[1+(N-1)\lambda]}|z|$, $w_1 = R$, and $s = 0$. Neither upper threshold $r_* = 2\sqrt{2}-1$ nor $\varphi = \frac{1+\sqrt{5}}{2}$ can be enlarged without increasing the worst-case constant.
+\end{theorem}
+
+Three direct corollaries follow immediately from the proof architecture.
+
+\begin{corollary}[Dimension-Free Hilbert-Space Validity]\label{cor:hilbert}
+Every step of our proof writes a nonnegative target (either $\norm{w_1 - w^\star}^2 - 4\gamma[1+(N-1)\lambda][F(y_N)-F(s)]$ or a Lyapunov step/startup/terminal residual) as a conical combination $\sum_\alpha \mu_\alpha \mathcal{I}_\alpha$ ($\mu_\alpha \ge 0$) of valid scalar convex/cocoercive interpolation inequalities plus a positive-semidefinite Gram quadratic form $\sum_{i,j=1}^m M_{ij}\ip{u_i}{u_j}_{\Hcal}$ ($M \succeq 0$) in finitely many Hilbert-space vectors $u_1,\dots,u_m \in \Hcal$. Since $G_{ij} := \ip{u_i}{u_j}_{\Hcal}$ is symmetric positive semidefinite in any real Hilbert space $\Hcal$, $\sum_{i,j} M_{ij} G_{ij} = \tr(MG) \ge 0$ holds identically with no restriction on $\dim\Hcal$.
+\end{corollary}
+
+\begin{corollary}[Exact Last-Iterate Rate of RPPA up to $\varphi$]\label{cor:rppa}
+Setting $f \equiv 0$ (which is convex and $L$-smooth for every $L > 0$, so choosing $L = r_*/\gamma$ satisfies $\gamma L \le r_*$ for every $\gamma > 0$) reduces \eqref{eq:drs} to the constant-relaxation Proximal Point Algorithm (RPPA), $y_k = \prox_{\gamma g}(w_k)$, $w_{k+1} = (1-\lambda)w_k + \lambda y_k$. Theorem~\ref{thm:main} therefore yields
+\[
+g(y_N) - g(s) \le \frac{\norm{w_1 - s}^2}{4\gamma\,[1 + (N-1)\lambda]}
+\]
+for every $\gamma > 0$, every $0 < \lambda \le \frac{1+\sqrt{5}}{2}$, every proper closed convex $g$ on any real Hilbert space $\Hcal$, and every $N \ge 1$. In general dimension $\dim\Hcal \ge 2$, this extends the exact objective rate of Wang, Ma, Yang, and Zhou \cite{WangMaYangZhou2024} ($\lambda \le \sqrt{2}$) across $(\sqrt{2}, \varphi]$.
+\end{corollary}
+
+\begin{corollary}[Stepsize Monotonicity via Rational Smoothness Caps]\label{cor:caps}
+If $f$ is convex and $L$-smooth with $0 < \gamma L \le \rho$, then $f$ is also $(\rho/\gamma)$-smooth. Hence proving \eqref{eq:main-bound} at any rational cap $\rho \in \Q_{>0}$ satisfying $(1+\rho)^2 > 8$ (equivalently $\rho > 2\sqrt{2}-1$) proves it for all $0 < \gamma L \le \rho$, and in particular on $(0, 2\sqrt{2}-1]$. The three rational caps used below satisfy
+\begin{equation}\label{eq:caps}
+\left(1 + \frac{64}{35}\right)^2 - 8 = \frac{1}{1225} > 0,\quad
+\left(1 + \frac{11}{6}\right)^2 - 8 = \frac{1}{36} > 0,\quad
+\left(1 + \frac{373}{204}\right)^2 - 8 = \frac{1}{41616} > 0.
+\end{equation}
+\end{corollary}
+
+\subsection{Literature Context and Dual Conjecture Numbering}
+
+Table~\ref{tab:dual-numbering} disambiguates the four conjectures in \cite{AbbaszadehpeivastiZamani2025}, and Table~\ref{tab:literature} summarizes the relation of Theorem~\ref{thm:main} and Corollary~\ref{cor:rppa} to prior work \cite{DavisYin2016,GuYang2020,RyuTaylorBergelingGiselsson2020,TaylorDrori2023,WangMaYangZhou2024,UpadhyayaDasGuptaTaylorBanertGiselsson2025}.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-reference of the four conjectures in Abbaszadehpeivasti \& Zamani (\texttt{arXiv:2509.06676v2}).}\label{tab:dual-numbering}
+\small
+\begin{tabularx}{\textwidth}{llXX}
+\toprule
+PDF \# & HTML \# & Setting \& Algorithm & Status in This Work \\
+\midrule
+Conj.~1 (p.~7) & Conj.~3.5 & General monotone operators, fixed-point residual $\norm{Tx^N - x^N}^2$ & Outside scope \\
+\textbf{Conj.~2 (p.~11)} & \textbf{Conj.~5.1} & \textbf{Composite $\min f+g$ ($f$ convex $L$-smooth, $g$ closed convex), constant-$\lambda$ DRS objective rate $F(y_N)-F(s)$} & \textbf{Proved in full + both closed upper endpoints} \\
+Conj.~3 (p.~15) & Conj.~6.1 & Nonsmooth DRS with time-varying Silver schedule $\lambda_k$ & Outside scope \\
+Conj.~4 (p.~16) & Conj.~6.2 & Momentum-accelerated DRS ($O(1/N^2)$) & Outside scope \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison with related convergence-rate literature.}\label{tab:literature}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{L{3.2cm} L{2.2cm} L{3.6cm} Y}
+\toprule
+Reference & Setting & Dimension / Regime & Relation to Theorem~\ref{thm:main} \\
+\midrule
+Gu \& Yang (2020) \cite{GuYang2020} & RPPA ($f\equiv 0$) & 1D on $(0,\varphi]$; general $\Hcal$ for $\lambda\le\sqrt{2}$ (residual) & General-$\Hcal$ objective rate on $(\sqrt{2},\varphi]$ left open \\
+Taylor \& Drori (2023) \cite{TaylorDrori2023} & RPPA ($f\equiv 0$) & 1D on $(\sqrt{2},\varphi]$ & Composite $f+g$ ($L$-smooth $f$) not treated \\
+Wang et al.\ (2024) \cite{WangMaYangZhou2024} & RPPA ($f\equiv 0$) & Arbitrary $\R^d$, $0 < \lambda \le \sqrt{2}$ & Cor.~\ref{cor:rppa} extends their rate from $\sqrt{2}$ to $\varphi$ \\
+Davis \& Yin (2016/17) \cite{DavisYin2016} & DRS / 3-op splitting & Arbitrary $\Hcal$, ergodic / residual & Does not give tight non-ergodic constant or $(r_*,\varphi)$ \\
+Ryu et al.\ (2020) \cite{RyuTaylorBergelingGiselsson2020} & Operator splitting PEP & Arbitrary $\Hcal$, residual / strong mon. & Does not treat smooth+nonsmooth objective rate \\
+Abbaszadehpeivasti \& Zamani (2025) \cite{AbbaszadehpeivastiZamani2025} & Relaxed DRS & Nonsmooth $\lambda\in(0,1]$ proved; smooth Conj.~5.1 open & Thm.~\ref{thm:main} proves Conj.~5.1 (PDF Conj.~2) + endpoints \\
+Upadhyaya et al.\ (2025) \cite{UpadhyayaDasGuptaTaylorBanertGiselsson2025} & \texttt{AutoLyap} & Numerical SDP Lyapunov search & Heuristic numerical tool; no exact rational proof \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Normalization and Fundamental Interpolation Inequalities}
+
+Fix $s \in \argmin F$ and $a_\star := \nabla f(s) \in -\partial g(s)$. Applying the tilt-and-shift gauge transformation
+\[
+\tilde{f}(z) := \gamma\bigl[f(s+z) - f(s) - \ip{a_\star}{z}\bigr], \qquad
+\tilde{g}(z) := \gamma\bigl[g(s+z) - g(s) + \ip{a_\star}{z}\bigr],
+\]
+reduces \eqref{eq:drs} without loss of generality to \emph{unit-stepsize ($\gamma = 1$) canonical form}:
+\begin{itemize}[nosep]
+\item $s = 0$, $w^\star = 0$, $R := \norm{w_1}$, $\tilde{f}(0) = \tilde{g}(0) = 0$, $\nabla\tilde{f}(0) = 0 \in \partial\tilde{g}(0)$, hence $\tilde{f}, \tilde{g} \ge 0$;
+\item $\tilde{f}$ is convex and $r$-smooth with $r := \gamma L$;
+\item $x_k = w_k - a_k$ with $a_k := \nabla\tilde{f}(x_k)$, $y_k = 2x_k - w_k - \xi_k$ with $\xi_k \in \partial\tilde{g}(y_k)$, $d_k := x_k - y_k = a_k + \xi_k$, and $w_{k+1} = w_k - \lambda d_k$.
+\end{itemize}
+Dropping tildes, the target inequality \eqref{eq:main-bound} at horizon $N \ge 1$ reads
+\begin{equation}\label{eq:canonical-target}
+4 A_N\,[f(y_N) + g(y_N)] \le \norm{w_1}^2, \qquad A_N := 1 + (N-1)\lambda.
+\end{equation}
+(In the Python replay engine \texttt{verifier/rational\_core.py}, vectors are equivalently scaled to half-step coordinates $\hat{\gamma} = 1/2$, $\hat{L} = 2r$; the two representations differ only by a fixed diagonal coordinate rescaling.)
+
+Every step of the proof relies solely on the following exact inequalities for sampled points $(p, g_p, v_p)$ of $f$ and $g$ (including $(0,0,0)$):
+\begin{enumerate}[label=(\arabic*),nosep]
+\item \emph{Cocoercive smooth interpolation for $f$}: for any $p,q\in\Hcal$ with $a_p = \nabla f(p)$ and $a_q = \nabla f(q)$,
+\begin{equation}\label{eq:interp-f}
+-\mathcal{I}_f(p,q) := f(p) - f(q) + \ip{a_q}{q-p} - \frac{1}{2r}\norm{a_p - a_q}^2 \ge 0.
+\end{equation}
+In particular, $J(x) := \ip{a_x}{x} - f(x) \ge \frac{1}{2r}\norm{a_x}^2$ and $f(x) \ge \frac{1}{2r}\norm{a_x}^2$.
+\item \emph{Subgradient convex interpolation for $g$}: for any $p,q\in\Hcal$ with $\xi_q \in \partial g(q)$,
+\begin{equation}\label{eq:interp-g}
+-\mathcal{I}_g(p,q) := g(p) - g(q) - \ip{\xi_q}{p-q} \ge 0,
+\end{equation}
+yielding $I(y) := \ip{\xi_y}{y} - g(y) \ge 0$ (and $g(p) \ge 0$ for $q = 0, \xi_0 = 0$).
+\end{enumerate}
+
+\section{Universal Horizon \texorpdfstring{$N = 1$}{N = 1} Identity}
+
+Because $y_1 = \prox_{\gamma g}(2x_1 - w_1)$ is computed prior to the relaxation update $w_2 = w_1 + \lambda(y_1 - x_1)$, the $N = 1$ bound is independent of $\lambda$. Rescaling gradients to unit-$L$ coordinates ($x_1 = w_1 - ra$, $y_1 = w_1 - 2ra - rb$, $c = \nabla f(y_1)$), direct algebraic expansion (verified in exact \texttt{MVPoly} arithmetic in \texttt{verifier/bernstein\_core.py} and formally proved in Lean~4 as \texttt{drs\_one\_step\_bound}) gives the exact universal identity:
+\begin{align}\label{eq:n1-identity}
+\frac{\norm{w_1}^2}{4r} - [f(y_1) + g(y_1)]
+&= \Bigl[\ip{a}{x_1} - f(x_1) - \tfrac{1}{2}\norm{a}^2\Bigr]
+ + \frac{1}{2}\Bigl[f(x_1) - \tfrac{1}{2}\norm{a}^2\Bigr] \nonumber\\
+&\quad + \frac{1}{2}\Bigl[\ip{c}{y_1} - f(y_1) - \tfrac{1}{2}\norm{c}^2\Bigr]
+ + \Bigl[\ip{b}{y_1} - g(y_1)\Bigr] \nonumber\\
+&\quad + \frac{1}{2}\Bigl[f(x_1) - f(y_1) - \ip{c}{x_1 - y_1} - \tfrac{1}{2}\norm{a - c}^2\Bigr] \nonumber\\
+&\quad + \frac{1}{4r}\norm{w_1 - 2r(a+b) - rc}^2
+ + \left\|a + \frac{r-1}{4}c\right\|^2
+ + \frac{8 - (1+r)^2}{16}\norm{c}^2.
+\end{align}
+Every bracketed slack is nonnegative by \eqref{eq:interp-f}--\eqref{eq:interp-g}, and $\frac{8-(1+r)^2}{16} \ge 0 \iff 0 < r \le 2\sqrt{2}-1$. Thus Theorem~\ref{thm:main} holds for $N = 1$ across all $\lambda > 0$ and all $0 < \gamma L \le 2\sqrt{2}-1$.
+
+Henceforth we assume $N \ge 2$ and partition $(0,\varphi]$ into $11$ contiguous regimes covered by four complementary engines.
+
+\section{Engine I: Small Under-Relaxation \texorpdfstring{$(0, 1/3]$}{(0, 1/3]}}
+
+As $\lambda \downarrow 0$, any fixed finite-step startup window $m$ has physical horizon $m\lambda \to 0$, so fixed-step SDP templates cannot uniformly absorb initial transient energy. We instead introduce the unshifted discrete energy at iterate $i \ge 1$ (with $t_i := (i-1)\lambda$, $u_i := i\lambda$, $B_i := a_i - a_{i+1}$, $D_i := d_i - d_{i+1}$):
+\begin{equation}\label{eq:Ei}
+E_i := \norm{x_i + a_i}^2 + 2t_i\,[f(x_i) + g(y_i)] + t_i(t_i + 2)\norm{d_i}^2.
+\end{equation}
+
+\subsection{Local Energy Identity and Three-Point Terminal Schur Complement}
+
+For any $\theta_i \in [0,2)$, writing $J_i := \ip{a_i}{x_i} - f(x_i)$ and $S_i := f(x_i) - f(x_{i+1}) - \ip{a_{i+1}}{x_i - x_{i+1}}$, exact algebraic rearrangement gives
+\begin{align}\label{eq:local-energy}
+E_i - E_{i+1}
+&= 2\lambda I_i + 2u_i\bigl[g(y_i) - g(y_{i+1}) - \ip{\xi_{i+1}}{y_i - y_{i+1}}\bigr] + \theta_i(\lambda J_i + u_i S_i) \nonumber\\
+&\quad + (2-\theta_i)\left[\lambda\Bigl(J_i - \tfrac{\norm{a_i}^2}{2r}\Bigr) + u_i\Bigl(S_i - \tfrac{\norm{B_i}^2}{2r}\Bigr) + \frac{\lambda}{2r}\left\|a_i + \frac{2riD_i}{2-\theta_i}\right\|^2\right] \nonumber\\
+&\quad + i\left[2(1+t_i) - \left(\lambda + \frac{2r}{2-\theta_i}\right)u_i\right]\norm{D_i}^2
+ + i\left[\frac{2t_i}{r} - 2 + \frac{(2-\theta_i)\lambda}{2r}\right]\norm{B_i}^2.
+\end{align}
+At the terminal iterate $N = K + 1$ ($T := K\lambda = (N-1)\lambda$), setting $q_N := x_N - (T+2)d_N$, $c_N := \nabla f(y_N)$, and $k_T := \frac{4(1+T)}{2+T}$ yields the exact three-point terminal identity
+\begin{align}\label{eq:three-point}
+E_N - 4(1+T)[f(y_N)+g(y_N)]
+&= (\text{nonneg.\ slacks}) + \norm{q_N + a_N - \tfrac{1}{2}k_T c_N}^2 \nonumber\\
+&\quad + \frac{3T+4}{r}\norm{a_N}^2 + 2B_T\ip{a_N}{c_N} + C_T\norm{c_N}^2,
+\end{align}
+where $B_T = \frac{k_T}{2}(1 - \frac{1+T}{r})$ and $C_T = \frac{2(1+T)}{r} - \frac{k_T^2}{4}$. Taking the Schur complement with respect to $(a_N, c_N)$ at fixed $q_N$ yields
+\[
+E_N - 4(1+T)[f(y_N)+g(y_N)] \ge \kappa(T,r)\norm{q_N}^2,
+\]
+with rational function
+\begin{equation}\label{eq:kappa}
+\kappa(T,r) = \frac{T^3 + (10-2r)T^2 + 2(11-3r-r^2)T + 2\,[8-(1+r)^2]}{T^3 + (10+r)T^2 + (22+4r)T + 14+4r}.
+\end{equation}
+Moreover, $\partial_r \kappa(T,r) < 0$ for all $T,r > 0$, and at the exact threshold $r = r_* = 2\sqrt{2}-1$ where the constant term vanishes, $\kappa(T,r_*)$ satisfies the exact rationalized bound
+\begin{equation}\label{eq:kappa-bound}
+5(2+T)\kappa(T,r_*) \ge 2T \qquad (\forall T > 0).
+\end{equation}
+
+\subsection{Regimes 1--3: Outward-Rounded Envelopes on \texorpdfstring{$(0, 1/14]$}{(0, 1/14]}}
+
+Summing \eqref{eq:local-energy} over $i = 1,\dots,K = N-1$ with tapered early weights $w_i = c(1 - t_i/\tau)_+$, applying summation by parts to $\sum w_i(\lambda J_i + u_i S_i)$, expressing $x_i$ backward from $q_N$, and bounding the resulting quadratic forms in $(B_i, D_i, q_N)$ via Cauchy--Schwarz reduces $E_1 \ge 4(1+T)[f(y_N)+g(y_N)]$ to certifying a dimensionless energy-consumption ratio $\mathcal{B}(r,\lambda,T) < 1$ (verified in \texttt{verifier/small\_relaxation.py}):
+\begin{itemize}[nosep]
+\item \textbf{Regime~1: $\lambda \in (0, 1/64]$.} Bounding dissipation at $\rho = 11/6 > r_*$ and terminal energy via \eqref{eq:kappa-bound}, exact outward-rounded rational bounds on $10^{-8}$-scale cells over $T \in (0, 128]$ together with an exact analytic tail over $T \in [128,\infty)$ certify $\sup_{\lambda \in (0,1/64],\, N\ge 2} \mathcal{B}(r_*,\lambda,(N-1)\lambda) \le \frac{3799923}{4000000} = 0.94998075 < 1$.
+\item \textbf{Regimes~2 \& 3: $\lambda \in [1/64, 1/20]$ and $[1/20, 1/14]$.} At $\rho = 64/35 > r_*$ (where $\kappa(T,64/35) \ge \kappa(\lambda,64/35) > 0$), exact outward-rounded upper-triangular sums certify $\mathcal{B} \le \frac{90760411}{100000000} < 1$ on $[1/64, 1/20]$ and $\mathcal{B} \le \frac{4738913}{5000000} < 1$ on $[1/20, 1/14]$.
+\end{itemize}
+
+\subsection{Regime 4: Variational Star-Startup and Shifted Tail on \texorpdfstring{$[1/14, 1/3]$}{[1/14, 1/3]}}
+
+At $\rho = 64/35$, define the \emph{shifted potential}
+\begin{equation}\label{eq:Wi}
+W_i := E_i - \frac{(i-2)\lambda}{\rho}\norm{a_i}^2 \qquad (i \ge 2).
+\end{equation}
+\begin{itemize}[nosep]
+\item \textbf{Finite prefix $2 \le N < m(\lambda) := \lfloor 3/\lambda \rfloor + 1$ ($T < 3$):} Verified across $2{,}978$ adaptive dyadic $(\lambda, T)$ cells with maximum rational budget $\frac{99917957}{100000000} < 1$.
+\item \textbf{Variational star-startup $R^2 \ge W_{m(\lambda)}$:} For $m = m(\lambda) \in \{10,\dots,43\}$ covering $(3/m, \min(1/3, 3/(m-1))]$ across $33$ intervals (plus $m = 9$ at $\lambda = 1/3$), pairing only the star of interpolation inequalities between steps $i < m$ and step $m$ with closed-form rational weights clears all $\lambda$-denominators after multiplication by $\lambda$, producing a quadratic matrix polynomial $M_m(\lambda)$ of size $(2m-1)\times(2m-1)$. On each subinterval $[a,b]$, $M_m(\lambda) \succeq 0$ is certified by checking its three quadratic Bernstein control matrices $M_m(a)$, $2M_m(\frac{a+b}{2}) - \frac{M_m(a)+M_m(b)}{2}$, and $M_m(b)$ via exact rational pivoted $LDL^\top$ (all $100$ matrices verified).
+\item \textbf{Infinite tail $i \ge m(\lambda)$ and terminal:} Once $t_i = (i-1)\lambda \ge 3$ and $\lambda \le 1/3$, the $2\times 2$ form in $(D_i, B_i)$ inside $W_i - W_{i+1}$ has positive diagonal entries and concave determinant in $v = 1/i \in (0, \lambda/3]$, verified strictly positive at both endpoints $v = 0$ and $v = \lambda/3$ (proved in Lean~4 as \code{shifted\_tail\_descent\_small}). Since $(i-2)\lambda < T$, $W_N \ge E_N - \frac{T}{\rho}\norm{a_N}^2 \ge 4(1+T)[f(y_N)+g(y_N)]$ holds for all $T \ge 3 > 1$.
+\end{itemize}
+
+\section{Engine II: Mid Under-Relaxation \texorpdfstring{$[1/3, 7/9]$}{[1/3, 7/9]}}
+
+At $\rho = 11/6 > r_*$, define the \emph{scaled potential} $V_i := E_i - \frac{(i-1)\lambda}{\rho}\norm{a_i}^2$ alongside the shifted potential $W_i = E_i - \frac{(i-2)\lambda}{\rho}\norm{a_i}^2$.
+
+\begin{enumerate}[nosep]
+\item \textbf{Three-point terminal positivity ($T \ge 1$):} Substituting $r = 11/6$ into the scaled terminal determinant gives
+\[
+\Delta_{\mathrm{term}}(T, \tfrac{11}{6}) = 12T^2 + \frac{71}{9}T - \frac{1}{9}
+= 12(T-1)^2 + \frac{287}{9}(T-1) + \frac{178}{9} > 0 \qquad (\forall T \ge 1).
+\]
+Since $W_N \ge V_N$, both $V_N$ and $W_N$ dominate $4(1+T)[f(y_N)+g(y_N)]$ whenever $(N-1)\lambda \ge 1$ (proved in Lean~4 as \code{three\_point\_terminal\_scaled} and \code{three\_point\_terminal\_shifted}).
+\item \textbf{Regime~5: $\lambda \in [1/3, 2/3]$ (\code{01\_interval\_1\_3\_to\_2\_3.json}):} Rational Bernstein certificates cover $N = 2..7$ on $[1/3, 1/2]$ and $N = 2..5$ on $[1/2, 2/3]$. Exact $LDL^\top$ startups prove $R^2 \ge V_m$ for $m \in \{6,7\}$ on $[1/2, 2/3]$ and $m \in \{8,9,10\}$ on $[1/3, 2/3]$. For all $i \ge 10$, the $2\times 2$ determinant in $V_i - V_{i+1}$ is concave in $v = 1/i \in [0, 1/10]$ and positive at both endpoints (\code{scaled\_tail\_descent}), giving $R^2 \ge V_{10} \ge \dots \ge V_N \ge 4A_N[f(y_N)+g(y_N)]$. End-to-end Lean~4 theorem: \code{drs\_bound\_interval\_1\_3\_to\_2\_3}.
+\item \textbf{Regime~6: $\lambda \in [2/3, 7/9]$ (\code{02\_interval\_2\_3\_to\_7\_9.json}):} Rational Bernstein certificates cover $N = 2..5$; an exact $LDL^\top$ startup proves $R^2 \ge W_6$; for all $i \ge 6$, the shifted-potential $2\times 2$ determinant is concave in $v = 1/i \in [0, 1/6]$ and positive at both endpoints (\code{shifted\_tail\_descent\_mid}). End-to-end Lean~4 theorem: \code{drs\_bound\_interval\_2\_3\_to\_7\_9}.
+\end{enumerate}
+
+\section{Engine III: Function-Value Redistributed Potential on \texorpdfstring{$[7/9, 1]$}{[7/9, 1]}}
+
+Near $\lambda = 1$ at $\rho = 373/204 > r_*$, both single-gradient potentials $(V_i, W_i)$ fail because their algebraic $2\times 2$ determinant vanishes at $(\lambda, v) = (1,0)$, while any unredistributed potential placing $2k\alpha_y f(y_k)$ on $y_k$ suffers an $O(k)$ upward jump on 1D Huber + $\ell_1$ kink-entry orbits (Section~\ref{sec:obstacles}). Writing $b_k := a_{k+1}$ and $v_k := a_{k+1} - a_k$ in unit-stepsize coordinates, we introduce the \emph{2-parameter compatible redistributed potential}:
+\begin{align}\label{eq:Upq}
+U_k^{(p,q)} &:= \norm{w_{k+1}}^2 + k\lambda\bigl[k\lambda + 2(1-\lambda)\bigr]\norm{d_k}^2
+ + 2k\Bigl[\bigl(\lambda - \tfrac{1}{2}\bigr)f(x_k) + \tfrac{1}{2}f(x_{k+1}) + \lambda g(y_k)\Bigr] \nonumber\\
+&\quad + 2p\ip{w_{k+1}}{b_k} + 2k\lambda\bigl(\tfrac{1}{2}+p\bigr)\ip{d_k}{b_k}
+ + 2kq\ip{d_k}{v_k} + k\ip{b_k}{v_k}.
+\end{align}
+Along any constant-gradient linear segment ($b_k = a_k = c$, $v_k = 0$), the $O(k)$ drift cancels identically, leaving the $k$-independent negative drift $U_{k+1}^{(p,q)} - U_k^{(p,q)} = -2\lambda c_f \le 0$.
+
+At $\rho = 373/204 > r_*$:
+\begin{enumerate}[nosep]
+\item \textbf{Finite prefix $N = 2..9$ on $[7/9, 1]$ (\texttt{03\_interval\_7\_9\_to\_1\_prefix.json}):} Certified by rational Bernstein certificates on $[7/9, 8/9]$ and $[8/9, 1]$ ($N = 2..8$) and on quarters $[7/9, 5/6]$, $[5/6, 8/9]$, $[8/9, 17/18]$, $[17/18, 1]$ ($N = 9$).
+\item \textbf{Regime~7: $\lambda \in [7/9, 8/9]$, $N \ge 10$ (\texttt{04\_interval\_7\_9\_to\_1\_tail.json}, Cell~1):} With $(p,q) = (-9/32, 53/64)$ and $\delta_{10} = 0$, three exact rational $LDL^\top$ Positivstellensatz certificates prove startup $R^2 \ge U_{10}^{(p,q)}$, uniform descent $U_k^{(p,q)} \ge U_{k+1}^{(p,q)}$ ($\forall k \ge 10$), and terminal $U_k^{(p,q)} \ge 4A_k[f(y_k)+g(y_k)]$ ($\forall k \ge 10$).
+\item \textbf{Regime~8: $\lambda \in [8/9, 1]$, $N \ge 10$ (\texttt{04\_interval\_7\_9\_to\_1\_tail.json}, Cell~2):} With $(p,q) = (-17/64, 47/64)$ and $\delta_{10} = 1/16$, four exact rational $LDL^\top$ certificates prove corrected startup $R^2 \ge U_{10}^{(p,q)} + \frac{1}{16}\norm{a_{10}}^2$, single-step bridge $U_{10}^{(p,q)} + \frac{1}{16}\norm{a_{10}}^2 \ge U_{11}^{(p,q)}$, uniform descent $U_k^{(p,q)} \ge U_{k+1}^{(p,q)}$ ($\forall k \ge 11$), and terminal $U_k^{(p,q)} \ge 4A_k[f(y_k)+g(y_k)]$ ($\forall k \ge 10$).
+\end{enumerate}
+
+\section{Engine IV: Over-Relaxation and Golden-Ratio Corner \texorpdfstring{$[1, \varphi]$}{[1, phi]}}
+
+For $\lambda \in [1, \varphi]$, $1 - \lambda \le 0$ reverses the sign of $x_{k+1} = (1-\lambda)d_k$ upon kink entry, permitting a single 7-feature unredistributed potential $U_k^{\mathrm{over}}$ (written in half-step coordinates $b_k = \frac{1}{2}\hat{a}_{k+1}$, $v_k = \frac{1}{2}(\hat{a}_{k+1} - \hat{a}_k)$):
+\begin{align}\label{eq:Uover}
+U_k^{\mathrm{over}} &:= \norm{w_{k+1}}^2 + 2k\lambda\,[f(y_k) + g(y_k)] + k\lambda\bigl[k\lambda + 2(1-\lambda)\bigr]\norm{d_k}^2 \nonumber\\
+&\quad - \ip{w_{k+1}}{b_k} - \frac{1}{4}\ip{w_{k+1}}{v_k}
+ + \left(\frac{7}{4} + k\lambda\right)\ip{d_k}{b_k} + \left(-\frac{23}{4} + 3k\right)\ip{d_k}{v_k} \nonumber\\
+&\quad + \left(2 - \frac{3}{8}k\right)\norm{b_k}^2 + \left(-\frac{15}{4} + \frac{3}{4}k\right)\ip{b_k}{v_k} + \frac{17}{4}\norm{v_k}^2.
+\end{align}
+
+\begin{enumerate}[nosep]
+\item \textbf{Regime~9: $\lambda \in [1, 6/5]$ at $\rho = 11/6$ (\texttt{05\_interval\_1\_to\_6\_5.json}):} Rational Bernstein certificates cover $N = 2..5$; exact $LDL^\top$ certificates establish startup $R^2 \ge U_6^{\mathrm{over}}$, uniform descent $U_k^{\mathrm{over}} \ge U_{k+1}^{\mathrm{over}}$ ($\forall k \ge 6$), and terminal $U_k^{\mathrm{over}} \ge 4A_k[f(y_k)+g(y_k)]$ ($\forall k \ge 1$).
+\item \textbf{Regime~10: $\lambda \in [6/5, 7/5]$ at $\rho = 11/6$ (\texttt{06\_interval\_6\_5\_to\_7\_5.json}):} Rational Bernstein certificates cover $N = 2..5$, and terminal holds for all $k \ge 1$ on $[6/5, 7/5]$. Delayed startups and subinterval descents stitch seamlessly: startup at $k=6$ on $[6/5, 7/5]$ with descent $k \ge 6$ on $[6/5, 13/10]$; startup at $k=7$ on $[13/10, 7/5]$ with descent $k \ge 7$ on $[13/10, 27/20]$; and startup at $k=8$ on $[27/20, 7/5]$ with descent $k \ge 8$ on $[6/5, 7/5]$.
+\item \textbf{Regime~11: $\lambda \in [7/5, \varphi]$ at $\rho = 373/204$} (certificate bundles \code{07\_interval\_7\_5\_to\_phi\_base.json} and \code{08\_interval\_7\_5\_to\_phi\_split.json}):
+\begin{itemize}[nosep]
+\item \emph{Horizon $N = 2$ up to the exact golden ratio $\varphi$:} $[7/5, 37/25]$ is certified by rational Bernstein certificate \code{N2}. On $[37/25, \varphi]$ (proved in Lean~4 as \code{drs\_two\_step\_golden\_bound}), exact Schur complement elimination of $w_1$ splits block-diagonally into a $3\times 3$ smooth block (whose three $LDL^\top$ pivot numerators have strictly positive Bernstein coefficients on $[37/25, 5/3] \supset [37/25, \varphi]$) and a $2\times 2$ nonsmooth proximal block
+\begin{equation}\label{eq:golden-block}
+\kappa_{\mathrm{prox}}(\lambda)\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}, \qquad
+\kappa_{\mathrm{prox}}(\lambda) = \frac{4\lambda(1+\lambda)(1+\lambda-\lambda^2)}{(1+2\lambda)^2} \ge 0 \iff 0 < \lambda \le \varphi.
+\end{equation}
+\item \emph{Horizons $N \ge 3$ via rational superset $[7/5, 81/50] \supset [7/5, \varphi]$:} Since $(2\cdot\frac{81}{50}-1)^2 = \frac{3136}{625} > 5$, we have $\varphi < \frac{81}{50}$. Rational Bernstein certificates cover $N = 3..7$ (\texttt{07}) and $N = 8, 9$ (\texttt{08}). For $N \ge 10$, $[7/5, 81/50]$ is split into four subcells $[7/5, 29/20]$, $[29/20, 3/2]$, $[3/2, 39/25]$, $[39/25, 81/50]$. On each subcell, an exact $k = 10$ startup $R^2 \ge U_{10}^{\mathrm{over}} + \delta_{10}\norm{a_{10}}^2$ ($\delta_{10} \in \{0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\}$) feeds into $35$ exact single-step bridges ($k = 10 \to 45$) reaching $\delta_{45} = 0$, followed by $19$ common unaugmented bridges ($k = 45 \to 64$), uniform descent $U_k^{\mathrm{over}} \ge U_{k+1}^{\mathrm{over}}$ for all $k \ge 64$, and uniform terminal for all $k \ge 1$. Because $\delta_k \ge 0$ everywhere, $R^2 \ge U_N^{\mathrm{over}} + \delta_N\norm{a_N}^2 \ge U_N^{\mathrm{over}} \ge 4A_N[f(y_N)+g(y_N)]$ holds for every $N \ge 10$. (A conic SDP search for a direct 7-feature affine-in-$k$ uniform tail descent at $m \le 32$ across $[7/5, 81/50]$, halves, and quarters returned infeasible everywhere, confirming why these $159$ exact rational $LDL^\top$ bridges are retained intact.)
+\end{itemize}
+\end{enumerate}
+
+\section{Master Coverage Map and Completion of the Proof}
+
+Table~\ref{tab:coverage} shows that every triple $(\gamma L, \lambda, N) \in (0, 2\sqrt{2}-1] \times (0, \varphi] \times \Z_{\ge 1}$ is covered with exact endpoint overlap, completing the proof of Theorem~\ref{thm:main}. $\square$
+
+\begin{table}[htbp]
+\centering
+\caption{Exact 12-row coverage tiling of $(0, 2\sqrt{2}-1] \times (0, \varphi] \times \Z_{\ge 1}$.}\label{tab:coverage}
+\scriptsize
+\begin{tabularx}{\textwidth}{r l l l X l}
+\toprule
+Row & $\lambda$ Regime & $N$ & $\gamma L$ Cap & Proof Mechanism & Artifact / Verifier \\
+\midrule
+0 & $(0,\infty)$ & $1$ & $2\sqrt{2}-1$ & Closed-form 6-slack + 3-square identity & \texttt{bernstein\_core} / Lean \\
+1 & $(0,\frac{1}{64}]$ & $\ge 2$ & $2\sqrt{2}-1$ & Integral envelope ($\rho_{\mathrm{diss}}=\frac{11}{6}$) + exact $r_*$ term. & \texttt{small\_relaxation} \\
+2 & $[\frac{1}{64},\frac{1}{20}]$ & $\ge 2$ & $\frac{64}{35}$ & Outward-rounded triangular sum $< 0.9077$ & \texttt{small\_relaxation} \\
+3 & $[\frac{1}{20},\frac{1}{14}]$ & $\ge 2$ & $\frac{64}{35}$ & Outward-rounded triangular sum $< 0.9478$ & \texttt{small\_relaxation} \\
+4 & $[\frac{1}{14},\frac{1}{3}]$ & $\ge 2$ & $\frac{64}{35}$ & $2{,}978$ prefix cells + $33$ Bernstein stars + shifted tail & \texttt{small\_relaxation} \\
+5 & $[\frac{1}{3},\frac{2}{3}]$ & $\ge 2$ & $\frac{11}{6}$ & Direct $2..7$, scaled $V_6..V_{10}$, tail + 3-pt term. & \texttt{01\_*.json} / \textbf{Lean} \\
+6 & $[\frac{2}{3},\frac{7}{9}]$ & $\ge 2$ & $\frac{11}{6}$ & Direct $2..5$, shifted $W_6$, tail + 3-pt term. & \texttt{02\_*.json} / \textbf{Lean} \\
+7 & $[\frac{7}{9},\frac{8}{9}]$ & $\ge 2$ & $\frac{373}{204}$ & Direct $2..9$; $U_k^{(-9/32,53/64)}$ from $k=10$ ($\delta_{10}=0$) & \texttt{03,04\_*.json} \\
+8 & $[\frac{8}{9},1]$ & $\ge 2$ & $\frac{373}{204}$ & Direct $2..9$; $U_k^{(-17/64,47/64)}$, $\delta_{10}=\frac{1}{16}\to U_{11}$ & \texttt{03,04\_*.json} \\
+9 & $[1,\frac{6}{5}]$ & $\ge 2$ & $\frac{11}{6}$ & Direct $2..5$; $U_k^{\mathrm{over}}$ from $k=6$, term.\ $k\ge 1$ & \texttt{05\_*.json} \\
+10 & $[\frac{6}{5},\frac{7}{5}]$ & $\ge 2$ & $\frac{11}{6}$ & Direct $2..5$; delayed $U_k^{\mathrm{over}}$ starts/descents $k=6,7,8$ & \texttt{06\_*.json} \\
+11 & $[\frac{7}{5},\varphi]$ & $\ge 2$ & $\frac{373}{204}$ & Exact golden $N=2$ (Lean); direct $3..9$; 4-cell $10\to 45\to 64$ & \texttt{07,08\_*.json} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tightness, Boundary Counterexamples, and Structural Obstacles}\label{sec:obstacles}
+
+Every quantitative constant and structural choice in Theorem~\ref{thm:main} is sharp.
+
+\begin{proposition}[Global Pointwise Sharpness]\label{prop:sharpness}
+For any $\gamma,L,\lambda,R > 0$ and any integer $N \ge 1$, on $\Hcal = \R$ set $f \equiv 0$, $g(z) = \tau |z|$ with $\tau := \frac{R}{2\gamma[1+(N-1)\lambda]}$, and $w_1 = R$ ($s = w^\star = 0$). Then for $k = 1,\dots,N$, $x_k = w_k$, $y_k = w_k - \gamma\tau > 0$, $w_{k+1} = w_k - \lambda\gamma\tau$, and $y_N = R/2$, yielding exact equality $F(y_N) - F(s) = \tau y_N = \frac{R^2}{4\gamma[1+(N-1)\lambda]}$.
+\end{proposition}
+
+\begin{proposition}[Exact 2D Stepsize Threshold $\gamma L = 2\sqrt{2}-1$]\label{prop:2d-threshold}
+While 1D problems satisfy \eqref{eq:main-bound} at $N = 1$ up to $\gamma L \le 3$, on $\R^2$ let $f(z_1,z_2) = \frac{L}{2}z_1^2$ and $g = \iota_S$ where $S = \Span\{(\sqrt{q},\sqrt{1-q})\}$ with $q \in (0,1)$, $r = \gamma L$, and $t = \frac{1-r}{1+r}$. Then $\sup_{w_1\neq 0} \frac{4\gamma[F(y_1)-F(0)]}{\norm{w_1}^2} = 2rq(1 - q + qt^2)$, maximized at $q^\star = \frac{(1+r)^2}{8r}$ (interior to $(0,1)$ for $2\sqrt{2}-1 < r < 3+2\sqrt{2}$) with exact value $\frac{(1+r)^2}{8} > 1$ whenever $r > 2\sqrt{2}-1$, violating \eqref{eq:main-bound} at $N = 1$ for every $\lambda > 0$.
+\end{proposition}
+
+\begin{remark}[Sharpness of $\lambda = \varphi$, Primal Distance, and Non-Monotonicity]
+\begin{enumerate}[label=(\alph*),nosep]
+\item \emph{Over-relaxation threshold $\lambda = \varphi$:} In \eqref{eq:golden-block}, $\kappa_{\mathrm{prox}}(\lambda)$ changes sign precisely at $\lambda = \varphi$; for $\lambda > \varphi$, an asymmetric 1D piecewise-linear $g$ with $f \equiv 0$ violates \eqref{eq:main-bound} at $N = 2$ \cite{GuYang2020,TaylorDrori2023}.
+\item \emph{Failure of $\norm{x_1-s}^2$:} For $\gamma = 1$, $r = 7/4 < r_*$, $f(z) = \frac{r}{2}z^2$, $g \equiv 0$, $w_1 = 11/4$, we have $x_1 = 1$, $y_1 = -3/4$, and $\frac{4\gamma F(y_1)}{\norm{x_1}^2} = \frac{63}{32} > 1$.
+\item \emph{Non-monotonicity of $F(y_k)$:} On $\R^2$ with $\gamma = 1/2$, $\lambda = 1$, $f(z_1,z_2) = \frac{1}{2}z_1^2$, $g = \iota_{\{z_1=z_2\}}$, and $w_1 = (3,-1)^\top$, we obtain $y_1 = (0,0)^\top$ ($F(y_1) = 0$) yet $w_2 = (1,0)^\top$ and $y_2 = (\frac{1}{6},\frac{1}{6})^\top$ with $F(y_2) = \frac{1}{72} > F(y_1)$.
+\item \emph{Non-domination by conjugate ADMM:} On $\R$ with $\gamma = 1/2$, $\lambda = 1$, $f(z) = \frac{1}{2}\max(z-\frac{1}{2},0)^2$, $g(z) = \frac{2}{3}|z|$, and $w_1 = 1$, the second DRS iterate $y_2^{\mathrm{DRS}} = \frac{1}{6}$ satisfies $F(y_2^{\mathrm{DRS}}) - F(v_2) = \frac{1}{9} > 0$ against the aligned dual-ADMM shadow iterate $v_2 = 0$.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[Structural Necessity of Redistribution and Cell Splitting]
+\begin{enumerate}[label=(\alph*),nosep]
+\item \emph{Kink-entry drift on $[7/9, 1]$:} Along a 1D Huber + $\ell_1$ orbit entering $y_{k+1} = 0$ with $x_{k+2} = (1-\lambda)d > 0$ ($\lambda < 1$), any candidate potential placing weight $2k\alpha_y f(y_k)$ on $y_k$ and linear-orbit compatible slope $c_{01} = 0$ exhibits $\mathcal{V}_{k+1} - \mathcal{V}_k = k\frac{\alpha_y c^2}{r} + O(1)$, forcing $\alpha_y = 0$ throughout under-relaxation $\lambda < 1$ and motivating \eqref{eq:Upq}.
+\item \emph{Linear Huber startup cap on $[7/5, \varphi]$:} Propagating an unsplit gradient correction backward from $\delta_{64} = 0$ to $k = 6$ across $[7/5, 81/50]$ requires $\delta_6 \ge \frac{243}{8} = 30.375$, whereas a 1D linear Huber function ($g\equiv 0$, $r = 9/5$, $\lambda = 3/2$, $k = 6$) enforces the exact ceiling
+\[
+\inf_{z \ge k\lambda+1+1/r} \frac{R^2 - U_k^{\mathrm{over}}}{\norm{a_k}^2} = \frac{253}{18} \approx 14.056 < \frac{243}{8}.
+\]
+Deferring startup to $k = 10$ and splitting $[7/5, 81/50]$ into four subcells reduces $\delta_{10}$ to $\{0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\} \subset [0, 4.625]$.
+\end{enumerate}
+\end{remark}
+
+\section{Exact Rational Verification, Lean 4 Status, and Disclosure}
+
+\subsection{Pure-Standard-Library Exact Rational Verification}
+
+The accompanying repository provides two independent zero-dependency verification pipelines running solely on Python~$\ge 3.10$ standard library (\code{fractions.Fraction} and exact multivariate polynomials \code{MVPoly}):
+\begin{itemize}[nosep]
+\item \code{python -B tiny\_kernel.py} ($\approx 260$ lines): Independently replays all $275$ JSON certificates in \code{certificates/}, verifying $763$ PSD matrices and $13{,}522$ exact pivots via pivoted $PMP^\top = LDL^\top$ factorization.
+\item \code{python -B verify\_all.py}: Executes all six verification stages end-to-end (including global partition auditing, $N=1$, all $(0,1/3]$ outward-rounded envelopes and $100$ Bernstein star-startup control matrices, $[1/3,1]$, $[1,\varphi]$, $350$ sharpness orbits, and fault-injection self-tests) and writes \code{audit\_summary.json}.
+\end{itemize}
+
+\subsection{Lean 4 + Mathlib Formalization Status}
+
+Under \code{leanprover/lean4:v4.28.0} and Mathlib \code{v4.28.0}, the \code{lean/} library compiles cleanly with zero \code{sorry}:
+\begin{itemize}[nosep]
+\item \textbf{Pure-kernel core and certificate engines} ($9$ modules, $17$ audited theorems: \code{Basic}, \code{Normalization}, \code{GramKernel}, \code{OneStep}, \code{TwoStepGolden}, \code{Sharpness}, \code{TailDeterminant}, \code{IntLdlt}, \code{CertEngine}): Depend strictly on the three standard axioms \code{[propext, Classical.choice, Quot.sound]}.
+\item \textbf{Complete all-$N$ interval proofs} ($2$ modules: \code{Interval\_1\_3\_to\_2\_3} and \code{Interval\_2\_3\_to\_7\_9} under \code{Certs/}): Formally prove Theorem~\ref{thm:main} for all $N \ge 1$ across $\lambda \in [\frac{1}{3}, \frac{7}{9}]$ via theorems \code{drs\_bound\_interval\_1\_3\_to\_2\_3} and \code{drs\_bound\_interval\_2\_3\_to\_7\_9}, using \code{native\_decide} strictly on the $20$ concrete integer certificate leaf checks (\code{Lean.ofReduceBool}, \code{Lean.trustCompiler}).
+\item \textbf{Remaining regimes}: Replay of the $(0, 1/3]$ and $[7/9, \varphi]$ certificates in Lean~4 and assembly of a single top-level Lean theorem \code{conjecture\_5\_1} are in progress for a subsequent release.
+\end{itemize}
+
+\subsection{Methodology and AI-Assistance Disclosure}
+
+Numerical SDP solvers were used exclusively during heuristic discovery to identify candidate Lyapunov templates and sparse multiplier patterns; no numerical solver or floating-point tolerance is imported or trusted in the proof. In accordance with emerging mathematical community disclosure norms (including the \emph{Leiden Declaration on Artificial Intelligence and Mathematics}), the human author holds sole authorship and full accountability for the mathematical statements, literature alignment, verification architecture, and correctness of this work. Generative AI tools assisted with proof exploration, Lyapunov template iteration, rational rounding scripts, exposition, and Lean~4 formalization engineering. No step of the proof relies on trusting unverified AI reasoning: every mathematical claim is independently verifiable from scratch via \texttt{tiny\_kernel.py}, \texttt{verify\_all.py}, and \texttt{lake build DrsConjecture}.
+
+\begin{thebibliography}{9}
+
+\bibitem{AbbaszadehpeivastiZamani2025}
+H.~Abbaszadehpeivasti and M.~Zamani,
+\emph{On the convergence rate of the Douglas--Rachford splitting algorithm},
+arXiv:2509.06676v2, September 2025.
+
+\bibitem{DavisYin2016}
+D.~Davis and W.~Yin,
+\emph{Convergence rate analysis of several splitting schemes},
+in Splitting Methods in Communication, Imaging, Science, and Engineering, Springer, 2016, pp.~115--163.
+
+\bibitem{GuYang2020}
+G.~Gu and J.~Yang,
+\emph{Tight sublinear convergence rate of the proximal point algorithm for maximal monotone inclusion problems},
+SIAM J.\ Optim.\ 30 (2020), no.~3, 1905--1921.
+
+\bibitem{RyuTaylorBergelingGiselsson2020}
+E.~K.~Ryu, A.~B.~Taylor, C.~Bergeling, and P.~Giselsson,
+\emph{Operator splitting performance estimation: Tight contraction factors and optimal parameter selection},
+SIAM J.\ Optim.\ 30 (2020), no.~3, 2251--2271.
+
+\bibitem{TaylorDrori2023}
+A.~B.~Taylor and Y.~Drori,
+\emph{An optimal gradient method for smooth strongly convex minimization},
+Math.\ Program.\ 199 (2023), 557--594.
+
+\bibitem{UpadhyayaDasGuptaTaylorBanertGiselsson2025}
+M.~Upadhyaya, S.~Das Gupta, A.~B.~Taylor, S.~Banert, and P.~Giselsson,
+\emph{The AutoLyap software suite for computer-assisted Lyapunov analyses of first-order methods},
+arXiv:2506.24076, 2025.
+
+\bibitem{WangMaYangZhou2024}
+B.~Wang, S.~Ma, J.~Yang, and D.~Zhou,
+\emph{Relaxed proximal point algorithm: Tight complexity bounds and acceleration without momentum},
+arXiv:2410.08890, 2024.
+
+\end{thebibliography}
+
+\end{document}

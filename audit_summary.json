@@ -1,0 +1,192 @@
+{
+  "theorem": "Abbaszadehpeivasti-Zamani Conjecture 5.1 (PDF Conjecture 2) + closed upper endpoints",
+  "all_checks_passed": true,
+  "verification_method": "Pure Python stdlib exact rational arithmetic (fractions.Fraction) and pivoted LDL^T; zero external dependencies and zero floating-point tolerances",
+  "global_partition": {
+    "domain_gamma_L": "(0, 2*sqrt(2) - 1]",
+    "domain_lambda": "(0, (1 + sqrt(5))/2]",
+    "horizons": "all integers N >= 1",
+    "interior_rational_knots": [
+      "0",
+      "1/64",
+      "1/20",
+      "1/14",
+      "1/3",
+      "2/3",
+      "7/9",
+      "8/9",
+      "1",
+      "6/5",
+      "7/5"
+    ],
+    "rational_cap_margins_over_8": {
+      "64/35": "(1 + 64/35)^2 - 8 = 1/1225",
+      "11/6": "(1 + 11/6)^2 - 8 = 1/36",
+      "373/204": "(1 + 373/204)^2 - 8 = 1/41616"
+    }
+  },
+  "N_equals_1": {
+    "N": 1,
+    "gamma_L_max": "2*sqrt(2) - 1",
+    "lambda_scope": "all lambda > 0 (output y_1 is independent of lambda)"
+  },
+  "regimes_0_to_1_3": [
+    {
+      "interval": "(0, 1/64]",
+      "gamma_L_max": "2*sqrt(2) - 1 (dissipation at 11/6, terminal at exact r_*)",
+      "time_cells": 440,
+      "worst_upper_bound": "3799923/4000000"
+    },
+    {
+      "interval": "[1/64, 1/20]",
+      "rho": "64/35",
+      "cells": 5548,
+      "worst_upper_bound": "90760411/100000000"
+    },
+    {
+      "interval": "[1/20, 1/14]",
+      "rho": "64/35",
+      "cells": 1512,
+      "worst_upper_bound": "4738913/5000000"
+    },
+    {
+      "interval": "[1/14, 1/3]",
+      "rho": "64/35",
+      "prefix_cells": 2978,
+      "prefix_worst_upper_bound": "99917957/100000000",
+      "bernstein_startup_intervals": 33,
+      "bernstein_ldlt_matrices_verified": 100
+    }
+  ],
+  "regimes_1_3_to_1": [
+    {
+      "interval": "[1/3, 2/3]",
+      "rho": "11/6",
+      "certificate": "01_interval_1_3_to_2_3.json",
+      "sha256": "04527beec2a80e55a16c7b6bea55ebb2934167827de98e574c8778c76681ab40",
+      "links_verified": 15
+    },
+    {
+      "interval": "[2/3, 7/9]",
+      "rho": "11/6",
+      "certificate": "02_interval_2_3_to_7_9.json",
+      "sha256": "a703c7304dd471750250349a36141d446ec75b83c5f9d94c2203b20e7297e1cb",
+      "links_verified": 5
+    },
+    {
+      "interval": "[7/9, 8/9]",
+      "rho": "373/204",
+      "prefix_certificate": "03_interval_7_9_to_1_prefix.json",
+      "prefix_sha256": "1a34bb93cf3fdcb2edfeb43b4c168bc329dd7d62e4baa81c999f3ed67f04332d",
+      "prefix_links_shared": 18,
+      "tail_certificate": "04_interval_7_9_to_1_tail.json",
+      "tail_sha256": "cd6fbcf4bc46a4b9bf3ae471db5937e6d12e8d722e3fcae249a9cd9ab041b6c1",
+      "startup_k": 10,
+      "bridges": 0,
+      "uniform_descent_from": 10,
+      "terminal_from": 10,
+      "ranks": {
+        "startup": {
+          "M0": 42,
+          "Ms": 21
+        },
+        "descent": {
+          "M0": 14,
+          "Mt": 8,
+          "Ms": 7,
+          "Mts": 4
+        },
+        "terminal": {
+          "M0": 11,
+          "Mt": 6,
+          "Ms": 5,
+          "Mts": 3
+        }
+      }
+    },
+    {
+      "interval": "[8/9, 1]",
+      "rho": "373/204",
+      "prefix_certificate": "03_interval_7_9_to_1_prefix.json",
+      "prefix_sha256": "1a34bb93cf3fdcb2edfeb43b4c168bc329dd7d62e4baa81c999f3ed67f04332d",
+      "prefix_links_shared": 18,
+      "tail_certificate": "04_interval_7_9_to_1_tail.json",
+      "tail_sha256": "cd6fbcf4bc46a4b9bf3ae471db5937e6d12e8d722e3fcae249a9cd9ab041b6c1",
+      "startup_k": 10,
+      "bridges": 1,
+      "uniform_descent_from": 11,
+      "terminal_from": 10,
+      "ranks": {
+        "startup": {
+          "M0": 42,
+          "Ms": 21
+        },
+        "descent": {
+          "M0": 14,
+          "Mt": 8,
+          "Ms": 7,
+          "Mts": 4
+        },
+        "terminal": {
+          "M0": 11,
+          "Mt": 6,
+          "Ms": 5,
+          "Mts": 3
+        }
+      }
+    }
+  ],
+  "regimes_1_to_phi": [
+    {
+      "interval": "[1, 6/5]",
+      "rho": "11/6",
+      "certificate": "05_interval_1_to_6_5.json",
+      "sha256": "e8f04be8c5462545f9a6d3b33803115ef9b001a2463be15779d4efc3525b285d",
+      "links_verified": 7
+    },
+    {
+      "interval": "[6/5, 7/5]",
+      "rho": "11/6",
+      "certificate": "06_interval_6_5_to_7_5.json",
+      "sha256": "0cd94e0bbc2da08755adc41c49ca197bc480f67f94c3ddc9802b9f752b558036",
+      "links_verified": 11
+    },
+    {
+      "interval": "[7/5, (1+sqrt(5))/2]",
+      "rho": "373/204",
+      "n2_golden_block": {
+        "N": 2,
+        "rho": "373/204",
+        "interval": "[37/25, (1+sqrt(5))/2]",
+        "smooth_minor_interval": "[37/25, 5/3]"
+      },
+      "base_certificate": "07_interval_7_5_to_phi_base.json",
+      "base_sha256": "fb847957ceee04969c4553b20226758d62aedbefcfc39fce1eaf1f188cca0d9c",
+      "split_certificate": "08_interval_7_5_to_phi_split.json",
+      "split_sha256": "8ddce89b4bdec3d491a3e6582d19791bf1e135630f267d65d8b6876ea72db45e",
+      "split_cell_delta_10": {
+        "[7/5, 29/20]": "0",
+        "[29/20, 3/2]": "1/16",
+        "[3/2, 39/25]": "13/16",
+        "[39/25, 81/50]": "37/8"
+      },
+      "uniform_descent_from": 64,
+      "terminal_from": 1
+    }
+  ],
+  "independent_sanity_and_fault_tests": {
+    "sharpness_fixtures": {
+      "exact_equality_checks": 350
+    },
+    "counterexamples": {
+      "non_monotone_2d_F_y1_to_y2": "0 -> 1/72",
+      "admm_gap_N2": "1/9",
+      "x1_norm_counterexample_ratio": "63/32 > 1 at gamma*L = 7/4 < 2*sqrt(2)-1"
+    },
+    "trajectories_and_faults": {
+      "huber_kink_trajectories": 15,
+      "huber_kink_iterate_checks": 375,
+      "fault_injection_rejected": 3
+    }
+  }
+}

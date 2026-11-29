@@ -1,0 +1,25 @@
+import DrsConjecture
+
+namespace DrsConjecture.AxiomAudit
+
+#print axioms DrsConjecture.drs_one_step_bound
+#print axioms DrsConjecture.drs_two_step_golden_bound
+#print axioms DrsConjecture.drs_global_sharpness
+#print axioms DrsConjecture.gramQuadF_nonneg_of_ldlt
+#print axioms DrsConjecture.gramQuad_bernstein_nonneg
+#print axioms DrsConjecture.gramQuad_positivstellensatz_deg0_nonneg
+#print axioms DrsConjecture.gramQuad_positivstellensatz_deg2_nonneg
+#print axioms DrsConjecture.three_point_terminal_scaled
+#print axioms DrsConjecture.scaled_tail_descent
+#print axioms DrsConjecture.shifted_tail_descent_mid
+#print axioms DrsConjecture.shifted_tail_descent_small
+#print axioms DrsConjecture.tail_induction_V
+#print axioms DrsConjecture.tail_induction_W
+#print axioms DrsConjecture.gramQuad_nonneg_of_bareissPsdCheck
+#print axioms DrsConjecture.fixedCert_sound
+#print axioms DrsConjecture.correctedCert_sound_V
+#print axioms DrsConjecture.correctedCert_sound_W
+#print axioms DrsConjecture.drs_bound_interval_1_3_to_2_3
+#print axioms DrsConjecture.drs_bound_interval_2_3_to_7_9
+
+end DrsConjecture.AxiomAudit

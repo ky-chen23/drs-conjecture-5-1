@@ -1,0 +1,59 @@
+name: Exact Verification & Lean 4 Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  python-exact-verify:
+    name: Python Stdlib Exact Verifiers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (stdlib only)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run standalone LDL^T micro-kernel (tiny_kernel.py)
+        run: python -B tiny_kernel.py
+
+      - name: Run full 6-stage master verifier (verify_all.py)
+        run: python -B verify_all.py
+
+  lean4-verify:
+    name: Lean 4 + Mathlib Build & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan (Lean version manager)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch prebuilt Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+
+      - name: Verify zero sorry / admit in DrsConjecture
+        working-directory: lean
+        run: |
+          if grep -rnE '\b(sorry|admit)\b' DrsConjecture/; then
+            echo "ERROR: Found sorry/admit in Lean proof files."
+            exit 1
+          fi
+
+      - name: Build DrsConjecture library
+        working-directory: lean
+        run: lake build DrsConjecture
+
+      - name: Run axiom audit
+        working-directory: lean
+        run: lake env lean DrsConjecture/CheckAxioms.lean
