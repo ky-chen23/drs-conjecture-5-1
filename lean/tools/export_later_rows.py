@@ -113,8 +113,9 @@ def main():
         audit = json.loads((ROOT / f"lean/tools/potential_{bundle}_audit.json").read_text(encoding="utf-8"))["links"]
         models = json.loads((ROOT / f"lean/.lake/potential/{bundle}_integer.json").read_text(encoding="utf-8"))["links"]
         modules = [emit(bundle, rec, models[rec["key"]]) for rec in audit]
-        (ROOT / f"lean/DrsConjecture/Potential{bundle}Sound.lean").write_text(
-            "\n".join("import DrsConjecture.Certs." + module for module in modules) + "\n", encoding="utf-8")
+        if bundle == "04":
+            (ROOT / "lean/DrsConjecture/Potential04Sound.lean").write_text(
+                "\n".join("import DrsConjecture.Certs." + module for module in modules) + "\n", encoding="utf-8")
         print(f"Generated bundle {bundle}: {len(modules)} row modules and local soundness wrappers", flush=True)
 
 

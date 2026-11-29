@@ -47,6 +47,25 @@ The theorem `drs_bound_interval_7_9_to_1` combines finite-horizon
 certificates with two parameter cells. The potential redistributes function
 values and includes a squared-gradient correction at the bridge.
 
+## Bundles 07 and 08
+
+Thirteen finite-horizon certificates cover the early iterates together
+with the analytic two-step bound at the golden ratio. Four subcells each
+use a startup and 35 consecutive bridges. A common chain of 19 more
+bridges joins them to the common descent and terminal estimates.
+Each bridge module carries the integer tables and their local semantic
+proof. Each subcell's `Chain.lean` applies the local results to shifted orbits.
+
+From the repository root, run these generators in order:
+
+```text
+python -B lean/tools/export_remaining_finite.py
+python -B lean/tools/export_07_08_potential.py
+python -B lean/tools/export_later_rows.py 07 08
+python -B lean/tools/export_later_targets.py 07 08
+python -B lean/tools/export_golden_glue.py
+```
+
 ## Small relaxation
 
 The endpoint cover uses 440 time intervals over a mesh of 1,456 rational
