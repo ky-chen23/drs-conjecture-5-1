@@ -145,12 +145,13 @@ Conj.~4 (p.~16) & Conj.~6.2 & Momentum-accelerated DRS ($O(1/N^2)$) & Outside sc
 \toprule
 Reference & Setting & Dimension / Regime & Relation to Theorem~\ref{thm:main} \\
 \midrule
-Gu \& Yang (2020) \cite{GuYang2020} & RPPA ($f\equiv 0$) & 1D on $(0,\varphi]$; general $\Hcal$ for $\lambda\le\sqrt{2}$ (residual) & General-$\Hcal$ objective rate on $(\sqrt{2},\varphi]$ left open \\
-Taylor \& Drori (2023) \cite{TaylorDrori2023} & RPPA ($f\equiv 0$) & 1D on $(\sqrt{2},\varphi]$ & Composite $f+g$ ($L$-smooth $f$) not treated \\
+Gu \& Yang (2020) \cite{GuYang2020} & Proximal point & Maximal monotone inclusion & Sharp sublinear residual bound \\
+Taylor \& Drori (2023) \cite{TaylorDrori2023} & Gradient methods & Smooth strongly convex functions & Optimal worst-case distance to the solution \\
 Wang et al.\ (2024) \cite{WangMaYangZhou2024} & RPPA ($f\equiv 0$) & Arbitrary $\R^d$, $0 < \lambda \le \sqrt{2}$ & Cor.~\ref{cor:rppa} extends their rate from $\sqrt{2}$ to $\varphi$ \\
+Chikhi (2026) \cite{Chikhi2026} & RPPA & Positive $s$-composable schedules & Exact final proximal objective gap, including the original silver schedule \\
 Davis \& Yin (2016/17) \cite{DavisYin2016} & DRS / 3-op splitting & Arbitrary $\Hcal$, ergodic / residual & Does not give tight non-ergodic constant or $(r_*,\varphi)$ \\
 Ryu et al.\ (2020) \cite{RyuTaylorBergelingGiselsson2020} & Operator splitting PEP & Arbitrary $\Hcal$, residual / strong mon. & Does not treat smooth+nonsmooth objective rate \\
-Abbaszadehpeivasti \& Zamani (2025) \cite{AbbaszadehpeivastiZamani2025} & Relaxed DRS & Nonsmooth $\lambda\in(0,1]$ proved; smooth Conj.~5.1 open & Thm.~\ref{thm:main} proves Conj.~5.1 (PDF Conj.~2) + endpoints \\
+Abbaszadehpeivasti \& Zamani (2025) \cite{AbbaszadehpeivastiZamani2025} & Relaxed DRS & Error-bound linear convergence; smooth objective conjecture & Thm.~\ref{thm:main} proves Conj.~5.1 (PDF Conj.~2) + endpoints \\
 Upadhyaya et al.\ (2025) \cite{UpadhyayaDasGuptaTaylorBanertGiselsson2025} & \texttt{AutoLyap} & Numerical SDP Lyapunov search & Heuristic numerical tool; no exact rational proof \\
 \bottomrule
 \end{tabularx}
@@ -216,13 +217,14 @@ E_i := \norm{x_i + a_i}^2 + 2t_i\,[f(x_i) + g(y_i)] + t_i(t_i + 2)\norm{d_i}^2.
 
 \subsection{Local Energy Identity and Three-Point Terminal Schur Complement}
 
-For any $\theta_i \in [0,2)$, writing $J_i := \ip{a_i}{x_i} - f(x_i)$ and $S_i := f(x_i) - f(x_{i+1}) - \ip{a_{i+1}}{x_i - x_{i+1}}$, exact algebraic rearrangement gives
+For any $\theta_i \in [0,2)$, writing $J_i := \ip{a_i}{x_i} - f(x_i)$ and $S_i := f(x_i) - f(x_{i+1}) - \ip{a_{i+1}}{x_i - x_{i+1}}$, let $M_i^g=\ip{\xi_i-\xi_{i+1}}{y_i-y_{i+1}}$ and $M_i^f=\ip{B_i}{x_i-x_{i+1}}-\norm{B_i}^2/r$. Adding the two directed interpolation inequalities gives $M_i^g,M_i^f\ge 0$. The exact energy identity is
 \begin{align}\label{eq:local-energy}
 E_i - E_{i+1}
 &= 2\lambda I_i + 2u_i\bigl[g(y_i) - g(y_{i+1}) - \ip{\xi_{i+1}}{y_i - y_{i+1}}\bigr] + \theta_i(\lambda J_i + u_i S_i) \nonumber\\
 &\quad + (2-\theta_i)\left[\lambda\Bigl(J_i - \tfrac{\norm{a_i}^2}{2r}\Bigr) + u_i\Bigl(S_i - \tfrac{\norm{B_i}^2}{2r}\Bigr) + \frac{\lambda}{2r}\left\|a_i + \frac{2riD_i}{2-\theta_i}\right\|^2\right] \nonumber\\
 &\quad + i\left[2(1+t_i) - \left(\lambda + \frac{2r}{2-\theta_i}\right)u_i\right]\norm{D_i}^2
- + i\left[\frac{2t_i}{r} - 2 + \frac{(2-\theta_i)\lambda}{2r}\right]\norm{B_i}^2.
+ + i\left[\frac{2t_i}{r} - 2 + \frac{(2-\theta_i)\lambda}{2r}\right]\norm{B_i}^2 \nonumber\\
+&\quad + 2i(1+t_i)M_i^g + 2i t_i M_i^f.
 \end{align}
 At the terminal iterate $N = K + 1$ ($T := K\lambda = (N-1)\lambda$), setting $q_N := x_N - (T+2)d_N$, $c_N := \nabla f(y_N)$, and $k_T := \frac{4(1+T)}{2+T}$ yields the exact three-point terminal identity
 \begin{align}\label{eq:three-point}
@@ -245,10 +247,18 @@ Moreover, $\partial_r \kappa(T,r) < 0$ for all $T,r > 0$, and at the exact thres
 
 \subsection{Regimes 1--3: Outward-Rounded Envelopes on \texorpdfstring{$(0, 1/14]$}{(0, 1/14]}}
 
-Summing \eqref{eq:local-energy} over $i = 1,\dots,K = N-1$ with tapered early weights $w_i = c(1 - t_i/\tau)_+$, applying summation by parts to $\sum w_i(\lambda J_i + u_i S_i)$, expressing $x_i$ backward from $q_N$, and bounding the resulting quadratic forms in $(B_i, D_i, q_N)$ via Cauchy--Schwarz reduces $E_1 \ge 4(1+T)[f(y_N)+g(y_N)]$ to certifying a dimensionless energy-consumption ratio $\mathcal{B}(r,\lambda,T) < 1$ (verified in \texttt{verifier/small\_relaxation.py}):
+Put $H_i=2+2T-t_i$, $\tau'=\min(\tau,2+2T)$, $w_i=c(1-t_i/\tau')_+$ and $\theta_i=w_i/H_i$. Since $\tau'\le 2+2T$, the sequence $\theta_i$ is nonincreasing. Summation by parts in $\sum_i\theta_i(\lambda J_i+u_iS_i)$ and the backward representation of $x_i-H_i d_i$ reduce the claim to a quadratic budget in $(B_i,D_i,q_N)$.
+
+The rational verifier uses the original cutoff $\tau$ for its numerical envelope. If $\tau>2+2T$, the reduction in the local $B_i$ coefficient is bounded by
+\[
+ a t_i\frac{\tau-(2+2T)}{\tau(2+2T)}\le\frac1{25},
+ \qquad a=(1+1/\rho)c.
+\]
+For the two affected pairs $(\tau,a)=(11/4,3),(16/7,13/4)$, this follows by substituting $t_i\le T$ and completing the square in $T$. In that range the original local diagonal coefficient is at least one. Thus the actual coefficient is at least $24/25$ of the one used for the numerical budget. The early weights decrease under clipping and each budget term increases by at most a factor of $25/24$.
+
 \begin{itemize}[nosep]
-\item \textbf{Regime~1: $\lambda \in (0, 1/64]$.} Bounding dissipation at $\rho = 11/6 > r_*$ and terminal energy via \eqref{eq:kappa-bound}, exact outward-rounded rational bounds on $10^{-8}$-scale cells over $T \in (0, 128]$ together with an exact analytic tail over $T \in [128,\infty)$ certify $\sup_{\lambda \in (0,1/64],\, N\ge 2} \mathcal{B}(r_*,\lambda,(N-1)\lambda) \le \frac{3799923}{4000000} = 0.94998075 < 1$.
-\item \textbf{Regimes~2 \& 3: $\lambda \in [1/64, 1/20]$ and $[1/20, 1/14]$.} At $\rho = 64/35 > r_*$ (where $\kappa(T,64/35) \ge \kappa(\lambda,64/35) > 0$), exact outward-rounded upper-triangular sums certify $\mathcal{B} \le \frac{90760411}{100000000} < 1$ on $[1/64, 1/20]$ and $\mathcal{B} \le \frac{4738913}{5000000} < 1$ on $[1/20, 1/14]$.
+\item On $(0,1/64]$, use $\rho=11/6$, \eqref{eq:kappa-bound}, outward rounding on a $10^{-8}$ rational lattice for $0<T\le128$, and the analytic tail for $T\ge128$. The resulting budget is at most $(25/24)(3799923/4000000)<1$.
+\item On $[1/64,1/20]$ and $[1/20,1/14]$, use $\rho=64/35$ and $\kappa(T,\rho)\ge\kappa(\lambda,\rho)>0$. The two triangular budgets are at most $(25/24)(90760411/100000000)<1$ and $4738913/5000000<1$, respectively. The latter taper has $\tau=48/25<2$.
 \end{itemize}
 
 \subsection{Regime 4: Variational Star-Startup and Shifted Tail on \texorpdfstring{$[1/14, 1/3]$}{[1/14, 1/3]}}
@@ -258,9 +268,9 @@ At $\rho = 64/35$, define the \emph{shifted potential}
 W_i := E_i - \frac{(i-2)\lambda}{\rho}\norm{a_i}^2 \qquad (i \ge 2).
 \end{equation}
 \begin{itemize}[nosep]
-\item \textbf{Finite prefix $2 \le N < m(\lambda) := \lfloor 3/\lambda \rfloor + 1$ ($T < 3$):} Verified across $2{,}978$ adaptive dyadic $(\lambda, T)$ cells with maximum rational budget $\frac{99917957}{100000000} < 1$.
-\item \textbf{Variational star-startup $R^2 \ge W_{m(\lambda)}$:} For $m = m(\lambda) \in \{10,\dots,43\}$ covering $(3/m, \min(1/3, 3/(m-1))]$ across $33$ intervals (plus $m = 9$ at $\lambda = 1/3$), pairing only the star of interpolation inequalities between steps $i < m$ and step $m$ with closed-form rational weights clears all $\lambda$-denominators after multiplication by $\lambda$, producing a quadratic matrix polynomial $M_m(\lambda)$ of size $(2m-1)\times(2m-1)$. On each subinterval $[a,b]$, $M_m(\lambda) \succeq 0$ is certified by checking its three quadratic Bernstein control matrices $M_m(a)$, $2M_m(\frac{a+b}{2}) - \frac{M_m(a)+M_m(b)}{2}$, and $M_m(b)$ via exact rational pivoted $LDL^\top$ (all $100$ matrices verified).
-\item \textbf{Infinite tail $i \ge m(\lambda)$ and terminal:} Once $t_i = (i-1)\lambda \ge 3$ and $\lambda \le 1/3$, the $2\times 2$ form in $(D_i, B_i)$ inside $W_i - W_{i+1}$ has positive diagonal entries and concave determinant in $v = 1/i \in (0, \lambda/3]$, verified strictly positive at both endpoints $v = 0$ and $v = \lambda/3$ (proved in Lean~4 as \code{shifted\_tail\_descent\_small}). Since $(i-2)\lambda < T$, $W_N \ge E_N - \frac{T}{\rho}\norm{a_N}^2 \ge 4(1+T)[f(y_N)+g(y_N)]$ holds for all $T \ge 3 > 1$.
+\item \textbf{Finite prefix $2 \le N < m(\lambda) := \lceil 3/\lambda \rceil$ ($T < 3$):} Verified across $2{,}978$ adaptive dyadic $(\lambda, T)$ cells with maximum rational budget $\frac{99917957}{100000000} < 1$.
+\item \textbf{Variational star-startup $R^2 \ge W_{m(\lambda)}$:} For $m = m(\lambda) \in \{10,\dots,42\}$ covering $[3/m, \min(1/3, 3/(m-1))]$ across $33$ intervals (plus $m = 9$ at $\lambda = 1/3$), pairing only the star of interpolation inequalities between steps $i < m$ and step $m$ with closed-form rational weights clears all $\lambda$-denominators after multiplication by $\lambda$, producing a quadratic matrix polynomial $M_m(\lambda)$ of size $(2m-1)\times(2m-1)$. On each subinterval $[a,b]$, $M_m(\lambda) \succeq 0$ is certified by checking its three quadratic Bernstein control matrices $M_m(a)$, $2M_m(\frac{a+b}{2}) - \frac{M_m(a)+M_m(b)}{2}$, and $M_m(b)$ via exact rational pivoted $LDL^\top$ (all $100$ matrices verified).
+\item \textbf{Infinite tail $i \ge m(\lambda)$ and terminal:} Once $i\lambda \ge 3$ and $\lambda \le 1/3$, the $2\times 2$ form in $(D_i, B_i)$ inside $W_i - W_{i+1}$ has positive diagonal entries and concave determinant in $v = 1/i \in (0, \lambda/3]$, verified strictly positive at both endpoints $v = 0$ and $v = \lambda/3$ (proved in Lean~4 as \code{shifted\_tail\_descent\_small}). Since $(i-2)\lambda < T$, $W_N \ge E_N - \frac{T}{\rho}\norm{a_N}^2 \ge 4(1+T)[f(y_N)+g(y_N)]$ holds once $N\lambda\ge3$, since $T=(N-1)\lambda\ge3-\lambda>1$.
 \end{itemize}
 
 \section{Engine II: Mid Under-Relaxation \texorpdfstring{$[1/3, 7/9]$}{[1/3, 7/9]}}
@@ -309,7 +319,7 @@ U_k^{\mathrm{over}} &:= \norm{w_{k+1}}^2 + 2k\lambda\,[f(y_k) + g(y_k)] + k\lamb
 \begin{enumerate}[nosep]
 \item \textbf{Regime~9: $\lambda \in [1, 6/5]$ at $\rho = 11/6$ (\texttt{05\_interval\_1\_to\_6\_5.json}):} Rational Bernstein certificates cover $N = 2..5$; exact $LDL^\top$ certificates establish startup $R^2 \ge U_6^{\mathrm{over}}$, uniform descent $U_k^{\mathrm{over}} \ge U_{k+1}^{\mathrm{over}}$ ($\forall k \ge 6$), and terminal $U_k^{\mathrm{over}} \ge 4A_k[f(y_k)+g(y_k)]$ ($\forall k \ge 1$).
 \item \textbf{Regime~10: $\lambda \in [6/5, 7/5]$ at $\rho = 11/6$ (\texttt{06\_interval\_6\_5\_to\_7\_5.json}):} Rational Bernstein certificates cover $N = 2..5$, and terminal holds for all $k \ge 1$ on $[6/5, 7/5]$. Delayed startups and subinterval descents stitch seamlessly: startup at $k=6$ on $[6/5, 7/5]$ with descent $k \ge 6$ on $[6/5, 13/10]$; startup at $k=7$ on $[13/10, 7/5]$ with descent $k \ge 7$ on $[13/10, 27/20]$; and startup at $k=8$ on $[27/20, 7/5]$ with descent $k \ge 8$ on $[6/5, 7/5]$.
-\item \textbf{Regime~11: $\lambda \in [7/5, \varphi]$ at $\rho = 373/204$} (certificate bundles \code{07\_interval\_7\_5\_to\_phi\_base.json} and \code{08\_interval\_7\_5\_to\_phi\_split.json}):
+\item \textbf{Regime~11: $\lambda \in [7/5, \varphi]$ at $\rho = 373/204$} (certificate bundles \code{07\_\allowbreak{}interval\_\allowbreak{}7\_\allowbreak{}5\_\allowbreak{}to\_\allowbreak{}phi\_\allowbreak{}base.json} and \code{08\_\allowbreak{}interval\_\allowbreak{}7\_\allowbreak{}5\_\allowbreak{}to\_\allowbreak{}phi\_\allowbreak{}split.json}):
 \begin{itemize}[nosep]
 \item \emph{Horizon $N = 2$ up to the exact golden ratio $\varphi$:} $[7/5, 37/25]$ is certified by rational Bernstein certificate \code{N2}. On $[37/25, \varphi]$ (proved in Lean~4 as \code{drs\_two\_step\_golden\_bound}), exact Schur complement elimination of $w_1$ splits block-diagonally into a $3\times 3$ smooth block (whose three $LDL^\top$ pivot numerators have strictly positive Bernstein coefficients on $[37/25, 5/3] \supset [37/25, \varphi]$) and a $2\times 2$ nonsmooth proximal block
 \begin{equation}\label{eq:golden-block}
@@ -360,9 +370,9 @@ For any $\gamma,L,\lambda,R > 0$ and any integer $N \ge 1$, on $\Hcal = \R$ set 
 While 1D problems satisfy \eqref{eq:main-bound} at $N = 1$ up to $\gamma L \le 3$, on $\R^2$ let $f(z_1,z_2) = \frac{L}{2}z_1^2$ and $g = \iota_S$ where $S = \Span\{(\sqrt{q},\sqrt{1-q})\}$ with $q \in (0,1)$, $r = \gamma L$, and $t = \frac{1-r}{1+r}$. Then $\sup_{w_1\neq 0} \frac{4\gamma[F(y_1)-F(0)]}{\norm{w_1}^2} = 2rq(1 - q + qt^2)$, maximized at $q^\star = \frac{(1+r)^2}{8r}$ (interior to $(0,1)$ for $2\sqrt{2}-1 < r < 3+2\sqrt{2}$) with exact value $\frac{(1+r)^2}{8} > 1$ whenever $r > 2\sqrt{2}-1$, violating \eqref{eq:main-bound} at $N = 1$ for every $\lambda > 0$.
 \end{proposition}
 
-\begin{remark}[Sharpness of $\lambda = \varphi$, Primal Distance, and Non-Monotonicity]
+\begin{remark}[Sharpness of $\lambda = \varphi$, Primal Distance, and Non-Monotonicity]\leavevmode
 \begin{enumerate}[label=(\alph*),nosep]
-\item \emph{Over-relaxation threshold $\lambda = \varphi$:} In \eqref{eq:golden-block}, $\kappa_{\mathrm{prox}}(\lambda)$ changes sign precisely at $\lambda = \varphi$; for $\lambda > \varphi$, an asymmetric 1D piecewise-linear $g$ with $f \equiv 0$ violates \eqref{eq:main-bound} at $N = 2$ \cite{GuYang2020,TaylorDrori2023}.
+\item \emph{Over-relaxation threshold $\lambda=\varphi$.} For $\lambda>\varphi$ take $\gamma=w_1=1$, $f=0$, $b=(\lambda-1)/2$, and $g(z)=\max\{z,-bz\}$. The first proximal point is $y_1=0$, since $1\in\partial g(0)=[-b,1]$. Then $w_2=1-\lambda=-2b$, $y_2=-b$, and $g(y_2)=b^2$. The claimed bound fails because $(\lambda-1)^2(1+\lambda)-1=\lambda(\lambda^2-\lambda-1)>0$.
 \item \emph{Failure of $\norm{x_1-s}^2$:} For $\gamma = 1$, $r = 7/4 < r_*$, $f(z) = \frac{r}{2}z^2$, $g \equiv 0$, $w_1 = 11/4$, we have $x_1 = 1$, $y_1 = -3/4$, and $\frac{4\gamma F(y_1)}{\norm{x_1}^2} = \frac{63}{32} > 1$.
 \item \emph{Non-monotonicity of $F(y_k)$:} On $\R^2$ with $\gamma = 1/2$, $\lambda = 1$, $f(z_1,z_2) = \frac{1}{2}z_1^2$, $g = \iota_{\{z_1=z_2\}}$, and $w_1 = (3,-1)^\top$, we obtain $y_1 = (0,0)^\top$ ($F(y_1) = 0$) yet $w_2 = (1,0)^\top$ and $y_2 = (\frac{1}{6},\frac{1}{6})^\top$ with $F(y_2) = \frac{1}{72} > F(y_1)$.
 \item \emph{Non-domination by conjugate ADMM:} On $\R$ with $\gamma = 1/2$, $\lambda = 1$, $f(z) = \frac{1}{2}\max(z-\frac{1}{2},0)^2$, $g(z) = \frac{2}{3}|z|$, and $w_1 = 1$, the second DRS iterate $y_2^{\mathrm{DRS}} = \frac{1}{6}$ satisfies $F(y_2^{\mathrm{DRS}}) - F(v_2) = \frac{1}{9} > 0$ against the aligned dual-ADMM shadow iterate $v_2 = 0$.
@@ -390,14 +400,23 @@ The accompanying repository provides two independent zero-dependency verificatio
 \item \code{python -B verify\_all.py}: Executes all six verification stages end-to-end (including global partition auditing, $N=1$, all $(0,1/3]$ outward-rounded envelopes and $100$ Bernstein star-startup control matrices, $[1/3,1]$, $[1,\varphi]$, $350$ sharpness orbits, and fault-injection self-tests) and writes \code{audit\_summary.json}.
 \end{itemize}
 
-\subsection{Lean 4 + Mathlib Formalization Status}
+\subsection{Lean formalization}
 
-Under \code{leanprover/lean4:v4.28.0} and Mathlib \code{v4.28.0}, the \code{lean/} library compiles cleanly with zero \code{sorry}:
-\begin{itemize}[nosep]
-\item \textbf{Pure-kernel core and certificate engines} ($9$ modules, $17$ audited theorems: \code{Basic}, \code{Normalization}, \code{GramKernel}, \code{OneStep}, \code{TwoStepGolden}, \code{Sharpness}, \code{TailDeterminant}, \code{IntLdlt}, \code{CertEngine}): Depend strictly on the three standard axioms \code{[propext, Classical.choice, Quot.sound]}.
-\item \textbf{Complete all-$N$ interval proofs} ($2$ modules: \code{Interval\_1\_3\_to\_2\_3} and \code{Interval\_2\_3\_to\_7\_9} under \code{Certs/}): Formally prove Theorem~\ref{thm:main} for all $N \ge 1$ across $\lambda \in [\frac{1}{3}, \frac{7}{9}]$ via theorems \code{drs\_bound\_interval\_1\_3\_to\_2\_3} and \code{drs\_bound\_interval\_2\_3\_to\_7\_9}, using \code{native\_decide} strictly on the $20$ concrete integer certificate leaf checks (\code{Lean.ofReduceBool}, \code{Lean.trustCompiler}).
-\item \textbf{Remaining regimes}: Replay of the $(0, 1/3]$ and $[7/9, \varphi]$ certificates in Lean~4 and assembly of a single top-level Lean theorem \code{conjecture\_5\_1} are in progress for a subsequent release.
-\end{itemize}
+The public interface in \code{DrsConjecture/MainTheorem.lean} uses
+\code{leanprover/lean4:v4.28.0} and Mathlib \code{v4.28.0}.
+At the paper horizon $N\ge1$, \code{conjecture\_5\_1} measures the composite
+objective at the zero-based orbit index $N-1$. The theorem
+\code{rppa\_golden\_ratio\_bound} specializes the same statement to $f=0$.
+
+The proof on $[1/3,\varphi]$ joins six closed intervals. The potential engine
+checks the coefficient identities and positive semidefinite remainders for
+startup, bridge, descent and terminal certificates. Shifted orbits turn local
+bridge and descent inequalities into all-horizon bounds. On $(0,1/3]$, the
+analytic estimates reduce the claim to outward-rounded rational budgets and
+integer Bernstein controls. The soundness lemmas describe an arbitrary real
+inner product space. Concrete integer and rational checks use
+\code{native\_decide}; the final audit reports the resulting transitive
+axioms with \code{\#print axioms}.
 
 \subsection{Methodology and AI-Assistance Disclosure}
 
@@ -434,6 +453,11 @@ Math.\ Program.\ 199 (2023), 557--594.
 M.~Upadhyaya, S.~Das Gupta, A.~B.~Taylor, S.~Banert, and P.~Giselsson,
 \emph{The AutoLyap software suite for computer-assisted Lyapunov analyses of first-order methods},
 arXiv:2506.24076, 2025.
+
+\bibitem{Chikhi2026}
+S.~Chikhi,
+\emph{Last-iterate performance of gradient descent and relaxed proximal point via $s$-composability},
+arXiv:2609.13765v2, 2026.
 
 \bibitem{WangMaYangZhou2024}
 B.~Wang, S.~Ma, J.~Yang, and D.~Zhou,

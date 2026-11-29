@@ -12,3 +12,4 @@ import DrsConjecture.Certs.Interval_2_3_to_7_9
 import DrsConjecture.Certs.Interval_1_to_6_5
 import DrsConjecture.Certs.Interval_6_5_to_7_5
 import DrsConjecture.Certs.Interval_7_9_to_1
+import DrsConjecture.MainTheorem
