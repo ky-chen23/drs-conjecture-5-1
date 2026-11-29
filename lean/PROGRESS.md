@@ -41,7 +41,13 @@ Regenerate the finite certificates and seven potential links by running
 `export_06.py`, `export_06_potential.py`, `export_06_rows.py` and
 `export_06_targets.py` under `lean/tools` in that order.
 
+## Bundles 03 and 04
+
+The theorem `drs_bound_interval_7_9_to_1` combines finite-horizon
+certificates with two parameter cells. The potential redistributes function
+values and includes a squared-gradient correction at the bridge.
+
 ## Remaining work
 
-The intervals [7/9,1] and [7/5,φ], the small-relaxation proof,
+The interval [7/5,φ], the small-relaxation proof,
 the full-domain assembly and the release audit are tracked separately.

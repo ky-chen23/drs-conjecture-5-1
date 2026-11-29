@@ -1,0 +1,699 @@
+{
+  "source": "04_interval_7_9_to_1_tail.json",
+  "links": [
+    {
+      "key": "cell0/startup",
+      "kind": "startup",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "7/9",
+      "hi": "8/9",
+      "nv": 23,
+      "stem": "Startup",
+      "name": "cert_04_cell0_startup",
+      "dim": 24,
+      "rows": 282,
+      "coefficient_scale": 3867264,
+      "weight_scale": 73728,
+      "psd_common_scale": 1980039168,
+      "psd_remainder_scale": 564559935381235040256,
+      "cell": 0,
+      "delta": "0",
+      "next_delta": "0",
+      "terminal_start": 1,
+      "retained": 2,
+      "p": "-9/32",
+      "q": "53/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": false,
+      "data_module": "Potential04.Cell0.Startup",
+      "coefficients": [
+        [
+          [
+            "-9/32",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "7/32"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "53/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell0/descent",
+      "kind": "descent",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "7/9",
+      "hi": "8/9",
+      "nv": 7,
+      "stem": "Descent",
+      "name": "cert_04_cell0_descent",
+      "dim": 8,
+      "rows": 24,
+      "coefficient_scale": 7734528,
+      "weight_scale": 208642609152,
+      "psd_common_scale": 5603305911386112,
+      "psd_remainder_scale": 9042346695333469600789962185244672,
+      "cell": 0,
+      "delta": "0",
+      "next_delta": "0",
+      "terminal_start": 1,
+      "retained": 1,
+      "p": "-9/32",
+      "q": "53/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": true,
+      "data_module": "Potential04.Cell0.Descent",
+      "coefficients": [
+        [
+          [
+            "-9/32",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "7/32"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "53/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell0/terminal",
+      "kind": "terminal",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "7/9",
+      "hi": "8/9",
+      "nv": 4,
+      "stem": "Terminal",
+      "name": "cert_04_cell0_terminal",
+      "dim": 5,
+      "rows": 13,
+      "coefficient_scale": 7734528,
+      "weight_scale": 4608,
+      "psd_common_scale": 123752448,
+      "psd_remainder_scale": 4410624495165898752,
+      "cell": 0,
+      "delta": "0",
+      "next_delta": "0",
+      "terminal_start": 10,
+      "retained": 1,
+      "p": "-9/32",
+      "q": "53/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": false,
+      "data_module": "Potential04.Cell0.Terminal",
+      "coefficients": [
+        [
+          [
+            "-9/32",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "7/32"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "53/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell1/startup",
+      "kind": "startup",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "8/9",
+      "hi": "1",
+      "nv": 23,
+      "stem": "Startup",
+      "name": "cert_04_cell1_startup",
+      "dim": 24,
+      "rows": 282,
+      "coefficient_scale": 7734528,
+      "weight_scale": 4608,
+      "psd_common_scale": 123752448,
+      "psd_remainder_scale": 4410624495165898752,
+      "cell": 1,
+      "delta": "1/16",
+      "next_delta": "0",
+      "terminal_start": 1,
+      "retained": 2,
+      "p": "-17/64",
+      "q": "47/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": false,
+      "data_module": "Potential04.Cell1.Startup",
+      "coefficients": [
+        [
+          [
+            "-17/64",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "15/64"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "47/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell1/bridge10",
+      "kind": "bridge",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "8/9",
+      "hi": "1",
+      "nv": 7,
+      "stem": "Bridge10",
+      "name": "cert_04_cell1_bridge10",
+      "dim": 8,
+      "rows": 24,
+      "coefficient_scale": 7734528,
+      "weight_scale": 576,
+      "psd_common_scale": 7734528,
+      "psd_remainder_scale": 34458003868483584,
+      "cell": 1,
+      "delta": "1/16",
+      "next_delta": "0",
+      "terminal_start": 1,
+      "retained": 1,
+      "p": "-17/64",
+      "q": "47/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": true,
+      "data_module": "Potential04.Cell1.Bridge10",
+      "coefficients": [
+        [
+          [
+            "-17/64",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "15/64"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "47/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell1/descent",
+      "kind": "descent",
+      "base": 11,
+      "rho": "373/204",
+      "lo": "8/9",
+      "hi": "1",
+      "nv": 7,
+      "stem": "Descent",
+      "name": "cert_04_cell1_descent",
+      "dim": 8,
+      "rows": 24,
+      "coefficient_scale": 7734528,
+      "weight_scale": 52664687118607339672411567224665695564581624935318649717140418750806519296968000,
+      "psd_common_scale": 102428973294388216774035791915370787584883528607365470216705115142647708553960437785531006585095172451274855974748144472044701703454718272000,
+      "psd_remainder_scale": 41723059186369453295567686695310946154552830268846266481829066744697234861791174684901616359783265012705144788225363754383381753298580707257640311794259117163634536445387736473189787271855395633695586261595578882081292288000000,
+      "cell": 1,
+      "delta": "0",
+      "next_delta": "0",
+      "terminal_start": 1,
+      "retained": 1,
+      "p": "-17/64",
+      "q": "47/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": true,
+      "data_module": "Potential04.Cell1.Descent",
+      "coefficients": [
+        [
+          [
+            "-17/64",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "15/64"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "47/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    },
+    {
+      "key": "cell1/terminal",
+      "kind": "terminal",
+      "base": 10,
+      "rho": "373/204",
+      "lo": "8/9",
+      "hi": "1",
+      "nv": 4,
+      "stem": "Terminal",
+      "name": "cert_04_cell1_terminal",
+      "dim": 5,
+      "rows": 13,
+      "coefficient_scale": 7734528,
+      "weight_scale": 9216,
+      "psd_common_scale": 247504896,
+      "psd_remainder_scale": 17642497980663595008,
+      "cell": 1,
+      "delta": "0",
+      "next_delta": "0",
+      "terminal_start": 10,
+      "retained": 1,
+      "p": "-17/64",
+      "q": "47/64",
+      "include_g_minimum": false,
+      "omit_next_smooth_output": false,
+      "data_module": "Potential04.Cell1.Terminal",
+      "coefficients": [
+        [
+          [
+            "-17/64",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "15/64"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "47/64",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1/2",
+            "0"
+          ]
+        ],
+        [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0"
+          ]
+        ]
+      ]
+    }
+  ],
+  "max_module_bytes": 92965
+}
