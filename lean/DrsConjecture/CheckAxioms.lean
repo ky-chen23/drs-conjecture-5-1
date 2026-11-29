@@ -21,5 +21,31 @@ namespace DrsConjecture.AxiomAudit
 #print axioms DrsConjecture.correctedCert_sound_W
 #print axioms DrsConjecture.drs_bound_interval_1_3_to_2_3
 #print axioms DrsConjecture.drs_bound_interval_2_3_to_7_9
+#print axioms DrsConjecture.gramQuad_pstell_deg2_nonneg
+#print axioms DrsConjecture.checkPotentialReplay_sound
+#print axioms DrsConjecture.checkPstell0_sound
+#print axioms DrsConjecture.checkPstell2_sound
+#print axioms DrsConjecture.potentialCert0_sound
+#print axioms DrsConjecture.potentialCert2_sound
+#print axioms DrsConjecture.potential_chain_induction
+#print axioms DrsConjecture.potential_smooth_row_nonneg
+#print axioms DrsConjecture.potential_subgrad_row_nonneg
+#print axioms DrsConjecture.potentialXPoint_realizes
+#print axioms DrsConjecture.potentialYPoint_realizes
+#print axioms DrsConjecture.potentialGPoint_realizes
+#print axioms DrsConjecture.gramQuad_project
+#print axioms DrsConjecture.potentialDot_atoms
+#print axioms DrsConjecture.potential_startup_target_eq
+#print axioms DrsConjecture.potential_bridge_target_eq
+#print axioms DrsConjecture.potential_descent_target_eq
+#print axioms DrsConjecture.potential_terminal_target_eq
+#print axioms DrsConjecture.drs_bound_interval_1_to_6_5_finite
+#print axioms DrsConjecture.cert_05_startup_replay_ok
+#print axioms DrsConjecture.cert_05_startup_psd_ok
+#print axioms DrsConjecture.cert_05_descent_replay_ok
+#print axioms DrsConjecture.cert_05_descent_psd_ok
+#print axioms DrsConjecture.cert_05_terminal_replay_ok
+#print axioms DrsConjecture.cert_05_terminal_psd_ok
 
 end DrsConjecture.AxiomAudit
+#print axioms DrsConjecture.drs_bound_interval_1_to_6_5

@@ -1,0 +1,39 @@
+# Full-domain Lean development
+
+The development branch starts from v1.0.0. Bundle 05 now proves the all-horizon
+theorem `DrsConjecture.drs_bound_interval_1_to_6_5`. The full-domain theorems and
+v2.0.0 release are still pending.
+
+## Bundle 05
+
+The finite prefix covers one-based horizons 1 through 5. The startup certificate
+bounds the potential at horizon 6. A local descent certificate applies to every
+shifted orbit thereafter, and the terminal certificate bounds the objective.
+The public theorem combines these four facts in an arbitrary real inner product
+space and transfers the resulting inequality back to the original orbit.
+
+The integer replay, PSD, interpolation and target-table checkers have separate
+soundness proofs. Their concrete checks use `native_decide`. The target checker
+compares exact bivariate rational coefficients and checks that projection
+discards only zero entries. Local startup, descent, terminal and the public
+all-horizon theorem have compiled.
+
+## Reproduction
+
+From the repository root, run the following commands to regenerate the bundle.
+
+```text
+python -B lean/tools/export_05.py
+python -B lean/tools/export_05_potential.py
+python -B lean/tools/export_05_rows.py
+```
+
+From the `lean` directory, build the interval with
+`lake build DrsConjecture.Certs.Interval_1_to_6_5`.
+The final repository audit uses `lake build DrsConjecture` and
+`lake env lean DrsConjecture/CheckAxioms.lean`.
+
+## Remaining work
+
+The intervals [6/5,7/5], [7/9,1] and [7/5,φ], the small-relaxation proof,
+the full-domain assembly and the release audit are tracked separately.
