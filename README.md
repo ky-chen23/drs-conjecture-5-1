@@ -13,28 +13,28 @@
 
 Let $\mathcal{H}$ be any real Hilbert space (in particular $\mathbb{R}^d$ for any $d \ge 1$), let $f : \mathcal{H} \to \mathbb{R}$ be convex and $L$-smooth ($L > 0$), let $g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$ be proper, closed, and convex, and let $s \in \arg\min_{x \in \mathcal{H}} \lbrace F(x) := f(x) + g(x)\rbrace$. For any initial point $w_1 \in \mathcal{H}$, stepsize $\gamma > 0$, and relaxation parameter $\lambda > 0$, consider the **first $f$, then $g$** relaxed Douglas–Rachford splitting (DRS) iteration
 
-$$
+```math
 x_k = \mathrm{prox}_{\gamma f}(w_k), \qquad
 y_k = \mathrm{prox}_{\gamma g}(2x_k - w_k), \qquad
 w_{k+1} = w_k + \lambda(y_k - x_k).
-$$
+```
 
 **Theorem (Resolution of [Conjecture 5.1](https://arxiv.org/html/2509.06676v2#S5) / PDF Conjecture 2 of Abbaszadehpeivasti & Zamani, `arXiv:2509.06676v2`, plus both closed upper endpoints).**  
 For every stepsize-smoothness product and relaxation parameter in the half-closed rectangle
 
-$$
+```math
 0 < \gamma L \le 2\sqrt{2} - 1, \qquad 0 < \lambda \le \frac{1 + \sqrt{5}}{2},
-$$
+```
 
 and for **every integer $N \ge 1$**,
 
-$$
+```math
 F(y_N) - F(s) \le \frac{\|w_1 - s - \gamma\nabla f(s)\|^2}{4\gamma\big[1 + (N - 1)\lambda\big]}.
-$$
+```
 
 - **Global sharpness**: Attained with exact equality at every $(\gamma, L, \lambda, N)$ in 1D by $f \equiv 0$, $g(z) = \frac{R}{2\gamma[1 + (N-1)\lambda]}|z|$, $w_1 = R$, $s = 0$.
 - **Sharp boundary thresholds**: For $\gamma L > 2\sqrt{2} - 1$, a 2D quadratic-plus-subspace problem violates the bound already at $N = 1$ with worst-case ratio $\frac{(1 + \gamma L)^2}{8} > 1$; for $\lambda > \frac{1 + \sqrt{5}}{2}$, a 1D nonsmooth reflection problem violates the bound at $N = 2$ even when $f \equiv 0$.
-- **Immediate corollary for Relaxed Proximal Point Algorithm (RPPA)**: Setting $f \equiv 0$ (which is $L$-smooth for every $L > 0$) establishes the exact last-iterate objective bound $g(y_N) - g(s) \le \frac{\|w_1 - s\|^2}{4\gamma[1 + (N-1)\lambda]}$ for **all** $\gamma > 0$, **all** $0 < \lambda \le \frac{1 + \sqrt{5}}{2}$, and **all** $N \ge 1$ in any real Hilbert space, extending Wang–Ma–Yang–Zhou (2024, `arXiv:2410.08890`, $\lambda \le \sqrt{2}$) up to the sharp golden-ratio limit.
+- **Immediate corollary for Relaxed Proximal Point Algorithm (RPPA)**: Setting $f \equiv 0$ (which is $L$-smooth for every $L > 0$) establishes the exact last-iterate objective bound $g(y_N) - g(s) \le \frac{\Vert w_1 - s\Vert^2}{4\gamma[1 + (N-1)\lambda]}$ for **all** $\gamma > 0$, **all** $0 < \lambda \le \frac{1 + \sqrt{5}}{2}$, and **all** $N \ge 1$ in any real Hilbert space, extending Wang–Ma–Yang–Zhou (2024, `arXiv:2410.08890`, $\lambda \le \sqrt{2}$) up to the sharp golden-ratio limit.
 
 ---
 
@@ -69,7 +69,7 @@ Running `verify_all.py` executes all six verification stages end-to-end (`256.66
 2. **Horizon $N = 1$**: Exact `MVPoly` verification of the closed-form 6-slack + 3-square identity up to $2\sqrt{2} - 1$ and the 2D boundary sharpness construction.
 3. **Small under-relaxation $(0, \frac{1}{3}]$**: Outward-rounded rational integral/triangular envelopes on $(0, \frac{1}{64}]$, $[\frac{1}{64}, \frac{1}{20}]$, $[\frac{1}{20}, \frac{1}{14}]$, plus 2,978 finite-prefix cells, 33 quadratic Bernstein variational star-startup intervals ($m(\lambda) = \lfloor 3/\lambda \rfloor + 1 \in \lbrace 10,\dots,43\rbrace$ with all **100 Bernstein control matrices** certified via exact rational pivoted `LDL^T`), and exact polynomial shifted tail on $[\frac{1}{14}, \frac{1}{3}]$.
 4. **Mid under-relaxation & final gap $[\frac{1}{3}, 1]$**: Scaled potential $V_i$ on $[\frac{1}{3}, \frac{2}{3}]$, shifted potential $W_i$ on $[\frac{2}{3}, \frac{7}{9}]$, exact polynomial three-point terminal Schur complement, and the function-value redistributed 2-parameter compatible potential $U_k^{(p, q)}$ closing $[\frac{7}{9}, \frac{8}{9}]$ and $[\frac{8}{9}, 1]$.
-5. **Over-relaxation & golden-ratio corner $[1, \frac{1+\sqrt{5}}{2}]$**: 7-feature over-relaxed potential $U_k^{\text{over}}$ on $[1, \frac{6}{5}]$ and $[\frac{6}{5}, \frac{7}{5}]$, exact golden-ratio block decomposition for $N = 2$ on $[\frac{37}{25}, \frac{1+\sqrt{5}}{2}]$, and 4-cell split backward gradient bridges ($k = 10 \to 45 \to 64$) + uniform tail descent ($k \ge 64$) on $[\frac{7}{5}, \frac{81}{50}] \supset [\frac{7}{5}, \frac{1+\sqrt{5}}{2}]$. *(Note: An exploratory conic SDP search for a direct 7-feature affine-in-$k$ uniform tail descent at $m \le 32$ across $[7/5, 81/50]$, halves, and quarters returned infeasible everywhere, confirming why the 159 exact rational `LDL^T` bridges in `07`/`08` are retained intact.)*
+5. **Over-relaxation & golden-ratio corner $[1, \frac{1+\sqrt{5}}{2}]$**: 7-feature over-relaxed potential $U_k^{\text{over}}$ on $[1, \frac{6}{5}]$ and $[\frac{6}{5}, \frac{7}{5}]$, exact golden-ratio block decomposition for $N = 2$ on $[\frac{37}{25}, \frac{1+\sqrt{5}}{2}]$, and 4-cell split backward gradient bridges ($k = 10 \to 45 \to 64$) + uniform tail descent ($k \ge 64$) on $[\frac{7}{5}, \frac{81}{50}] \supset [\frac{7}{5}, \frac{1+\sqrt{5}}{2}]$. *(Note: An exploratory conic SDP search for a direct 7-feature affine in $k$ uniform tail descent at $m \le 32$ across $[7/5, 81/50]$, halves, and quarters returned infeasible everywhere, confirming why the 159 exact rational `LDL^T` bridges in `07`/`08` are retained intact.)*
 6. **Independent sanity & fault-injection self-tests**: 350 exact sharpness trajectories, 2D non-monotonicity and ADMM non-domination counterexamples, 15 rational Huber + $|z|$ kink trajectories, and negative/asymmetric matrix rejection checks.
 
 ---
@@ -81,7 +81,7 @@ In addition to the complete pure-Python exact rational proof covering the entire
 | Layer | Scope & Key Theorems | Axiom Footprint (`#print axioms`) |
 | :--- | :--- | :--- |
 | **Core Foundations & Engines** (`Basic`, `Normalization`, `GramKernel`, `OneStep`, `TwoStepGolden`, `Sharpness`, `TailDeterminant`, `IntLdlt`, `CertEngine`) | Hilbert-space DRS/RPPA definitions, canonical gauge reduction, Gram/Bernstein/Positivstellensatz soundness, universal $N = 1$ theorem, $N = 2$ golden-ratio corner theorem, 1D global sharpness & 2D $N = 1$ sharpness ratio, all three algebraic infinite-tail descent + induction theorems, and pure-kernel integer Bareiss/Bernstein certificate replay soundness (`fixedCert_sound`, `correctedCert_sound_V/W`). | **Standard axioms only**: `[propext, Classical.choice, Quot.sound]` |
-| **End-to-End Interval Replay** (`Certs/Interval_1_3_to_2_3`, `Certs/Interval_2_3_to_7_9`) | Complete all-$N$ ($N \ge 1$) machine-checked proofs of Conjecture 5.1 across $\lambda \in [\frac{1}{3}, \frac{2}{3}]$ (`drs_bound_interval_1_3_to_2_3`, 15 certs from `01`) and $\lambda \in [\frac{2}{3}, \frac{7}{9}]$ (`drs_bound_interval_2_3_to_7_9`, 5 certs from `02`). | Standard axioms + `Lean.ofReduceBool`, `Lean.trustCompiler` (used strictly on concrete integer certificate leaf checks via `native_decide`) |
+| **End-to-End Interval Replay** (`Certs/Interval_1_3_to_2_3`, `Certs/Interval_2_3_to_7_9`) | Complete all $N$ ($N \ge 1$) machine-checked proofs of Conjecture 5.1 across $\lambda \in [\frac{1}{3}, \frac{2}{3}]$ (`drs_bound_interval_1_3_to_2_3`, 15 certs from `01`) and $\lambda \in [\frac{2}{3}, \frac{7}{9}]$ (`drs_bound_interval_2_3_to_7_9`, 5 certs from `02`). | Standard axioms + `Lean.ofReduceBool`, `Lean.trustCompiler` (used strictly on concrete integer certificate leaf checks via `native_decide`) |
 | **Remaining Regimes** (`(0, 1/3]` and `[7/9, φ]`) | Fully certified over $\mathbb{Q}$ in [`tiny_kernel.py`](./tiny_kernel.py) and [`verify_all.py`](./verify_all.py); Lean 4 certificate replay and top-level `conjecture_5_1` assembly are **in progress** for a subsequent release. | Exact rational stdlib verification (zero floats, zero solvers) |
 
 ---

@@ -13,24 +13,24 @@
 
 设 $\mathcal{H}$ 为任意实 Hilbert 空间（特别地，对任意有限维 $d \ge 1$ 包含 $\mathcal{H} = \mathbb{R}^d$），$f : \mathcal{H} \to \mathbb{R}$ 为凸且 $L$-光滑函数（$L > 0$），$g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace$ 为真闭凸函数，且极小点集非空，$s \in \arg\min_{x \in \mathcal{H}} \lbrace F(x) := f(x) + g(x)\rbrace$。对任意初始点 $w_1 \in \mathcal{H}$、步长 $\gamma > 0$ 与松弛因子 $\lambda > 0$，考虑**先 $f$ 后 $g$ 的松弛 Douglas–Rachford 分裂法（DRS）**：
 
-$$
+```math
 x_k = \mathrm{prox}_{\gamma f}(w_k), \qquad
 y_k = \mathrm{prox}_{\gamma g}(2x_k - w_k), \qquad
 w_{k+1} = w_k + \lambda(y_k - x_k).
-$$
+```
 
 **定理（解决 `arXiv:2509.06676v2` 之 [Conjecture 5.1](https://arxiv.org/html/2509.06676v2#S5) / PDF Conjecture 2，并覆盖两个无理正上端点）**  
 当无量纲步长积与松弛参数满足
 
-$$
+```math
 0 < \gamma L \le 2\sqrt{2} - 1, \qquad 0 < \lambda \le \frac{1 + \sqrt{5}}{2}
-$$
+```
 
 时，对任意初始点 $w_1 \in \mathcal{H}$ 及**任意整数迭代轮数 $N \ge 1$**，恒有精确非遍历（末次输出）函数值界
 
-$$
+```math
 F(y_N) - F(s) \le \frac{\|w_1 - s - \gamma\nabla f(s)\|^2}{4\gamma\big[1 + (N - 1)\lambda\big]}.
-$$
+```
 
 - **全局逐点紧性**：在参数域内每一组 $(\gamma, L, \lambda, N)$ 上，一维实例 $f \equiv 0,\; g(z) = \frac{R}{2\gamma[1 + (N-1)\lambda]}|z|,\; w_1 = R,\; s = 0$ 严格取等。
 - **双上界不可再放宽**：若 $\gamma L > 2\sqrt{2}-1$，二维“单轴二次 + 斜子空间指示函数”在 $N = 1$ 即给出最坏比值 $\frac{(1+\gamma L)^2}{8} > 1$；若 $\lambda > \frac{1+\sqrt{5}}{2}$，即使 $f \equiv 0$，一维折线反射在 $N = 2$ 即突破该界。
@@ -96,7 +96,7 @@ python -B verify_all.py
 - [`proof/02_tightness_and_obstacles.md`](./proof/02_tightness_and_obstacles.md)：全部紧性取等构造、边界反例及为何需要两套势函数与子格拆分的代数障碍证明（英文）。
 - [`proof/03_literature_and_scope.md`](./proof/03_literature_and_scope.md)：`arXiv:2509.06676v2` HTML/PDF 双编号对照、相关文献逐项排重与计算机辅助证明边界声明（英文）。
 - [`verifier/`](./verifier/)：零外部耦合的纯 Python 标准库有理 / `MVPoly` 复算模块。
-- [`lean/`](./lean/)：Lean 4 + Mathlib `v4.28.0` 形式化工程（9 个纯内核模块 + 2 个全-$N$ 区间定理，详见 [`./lean/README.md`](./lean/README.md)）。
+- [`lean/`](./lean/)：Lean 4 + Mathlib `v4.28.0` 形式化工程（9 个纯内核模块 + 2 个全 $N$ 区间定理，详见 [`./lean/README.md`](./lean/README.md)）。
 - [`certificates/`](./certificates/)：8 份零冗余精确有理证书 JSON（每个键均直接用于主定理证明）。
 
 ---
