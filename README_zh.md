@@ -97,7 +97,7 @@ Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture
 - [`proof/02_tightness_and_obstacles.md`](./proof/02_tightness_and_obstacles.md)：全部紧性取等构造、边界反例及为何需要两套势函数与子格拆分的代数障碍证明（英文）。
 - [`proof/03_literature_and_scope.md`](./proof/03_literature_and_scope.md)：`arXiv:2509.06676v2` HTML/PDF 双编号对照、相关文献逐项排重与计算机辅助证明边界声明（英文）。
 - [`verifier/`](./verifier/)：零外部耦合的纯 Python 标准库有理 / `MVPoly` 复算模块。
-- [`lean/`](./lean/)：Lean 4 + Mathlib `v4.28.0` 形式化工程（9 个纯内核模块 + 2 个全 $`N`$ 区间定理，详见 [`./lean/README.md`](./lean/README.md)）。
+- [`lean/`](./lean/)：完整的 Lean 4 + Mathlib `v4.28.0` 全域形式化证明工程（991 个 `.lean` 文件、零 `sorry`，导出顶层定理 `DrsConjecture.conjecture_5_1` 与 `rppa_golden_ratio_bound`，详见 [`./lean/README.md`](./lean/README.md)）。
 - [`certificates/`](./certificates/)：8 份零冗余精确有理证书 JSON（每个键均直接用于主定理证明）。
 
 ---
@@ -106,5 +106,22 @@ Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture
 
 - **零数值容差与零求解器信任**：数值 SDP 仅用于前期启发式搜索候选势函数模板与稀疏乘子结构；最终仓库不依赖任何数值求解器或浮点容差，每一步数学证明均在 $`\mathbb{Q}`$（及两处无理端点处的 $`\mathbb{Q}(\sqrt{2}), \mathbb{Q}(\sqrt{5})`$）上由确定性纯标准库精确算术与 Lean 4 核验。
 - **署名责任与 AI 协作透明声明**：遵循数学界新兴规范（包括《莱顿人工智能与数学宣言》），**人类作者承担唯一署名与全部学术责任**。本项目在证明探索、Lyapunov 模板迭代、有理化脚本、文档起草与 Lean 4 形式化工程中借助了生成式 AI 工具作为研究与编程助手；但**证明的任何一步均不依赖对 AI 推理的信任**——任何人均可独立运行 `tiny_kernel.py`、`verify_all.py` 与 `lake build DrsConjecture` 从零复核全部结果。
-- **引用与永久归档**：标准引用元数据见 [`CITATION.cff`](./CITATION.cff)；如需引用本项目，建议注明对应的 GitHub Release 版本号及关联的 Zenodo 永久 DOI。
+- **引用与永久归档**：标准引用元数据见 [`CITATION.cff`](./CITATION.cff)，Zenodo 永久归档 DOI 如下：
+  - 概念 DOI（永久指向最新版本）：[`10.5281/zenodo.24658664`](https://doi.org/10.5281/zenodo.24658664)
+  - `v2.0.0`（完整 Lean 4 + Mathlib 全域形式化版）：[`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
+  - `v1.0.0`（首发精确有理证明 + Lean 核心版）：[`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
+
+```bibtex
+@software{chen2026drs,
+  author       = {Chen, Keyu},
+  title        = {{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture 5.1}},
+  year         = {2026},
+  month        = nov,
+  version      = {v2.0.0},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24666339},
+  url          = {https://doi.org/10.5281/zenodo.24658664}
+}
+```
+
 - **审稿状态**：本成果为可一键独立复核的计算机辅助证明，正式外部同行评审以学术界后续独立审阅为准。

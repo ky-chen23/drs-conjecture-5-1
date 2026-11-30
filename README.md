@@ -125,9 +125,9 @@ drs-conjecture-5-1/
 │   ├── lean-toolchain                     # leanprover/lean4:v4.28.0
 │   ├── lakefile.toml                      # Mathlib v4.28.0 dependency
 │   ├── lake-manifest.json                 # Locked Mathlib commit manifest
-│   ├── DrsConjecture.lean                 # Root library import
-│   ├── DrsConjecture/                     # 9 core/engine modules + CheckAxioms.lean + Certs/ (01, 02)
-│   └── tools/                             # Exact JSON-to-Lean certificate exporters (export_01/02.py)
+│   ├── DrsConjecture.lean                 # Root library import (exports conjecture_5_1 & RPPA)
+│   ├── DrsConjecture/                     # Full Lean 4 + Mathlib proof (991 .lean files, 0 sorry)
+│   └── tools/                             # Exact JSON-to-Lean exporters & sharded build runner
 └── certificates/                          # 8 zero-redundancy exact rational JSON bundles
     ├── 01_interval_1_3_to_2_3.json
     ├── 02_interval_2_3_to_7_9.json
@@ -145,5 +145,22 @@ drs-conjecture-5-1/
 
 - **Exactness (Zero Solver / Zero Float Trust)**: Numerical SDP solvers were used exclusively during heuristic discovery to suggest candidate Lyapunov templates and sparse multiplier patterns. The final repository neither imports nor depends on any numerical solver or floating-point tolerance; every proof step is verified algebraically over $`\mathbb{Q}`$ (and $`\mathbb{Q}(\sqrt{2}), \mathbb{Q}(\sqrt{5})`$ at the irrational endpoints) via deterministic pure-stdlib exact arithmetic and Lean 4.
 - **Authorship & AI-Assistance Disclosure**: In line with emerging mathematical community standards (including the *Leiden Declaration on Artificial Intelligence and Mathematics*), the human author retains sole authorship and full responsibility for the mathematical statements, literature alignment, verification architecture, and correctness of this work. Generative AI tools were used as research and engineering assistants for proof exploration, Lyapunov ansatz iteration, rational rounding scripts, documentation drafting, and Lean 4 formalization engineering. **No step of the proof relies on trusting unverified AI reasoning**: correctness is independently checkable from scratch by running `tiny_kernel.py`, `verify_all.py`, and `lake build DrsConjecture`.
-- **Citation & Archiving**: Machine-readable citation metadata is provided in [`CITATION.cff`](./CITATION.cff). If you use this proof, verifier, or certificate suite, please cite the tagged release (and its associated Zenodo archival DOI once minted).
+- **Citation & Archiving**: Machine-readable citation metadata is provided in [`CITATION.cff`](./CITATION.cff). Permanent Zenodo archival DOIs:
+  - Concept DOI (always resolves to the latest release): [`10.5281/zenodo.24658664`](https://doi.org/10.5281/zenodo.24658664)
+  - `v2.0.0` (full Lean 4 + Mathlib proof): [`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
+  - `v1.0.0` (initial exact rational release + Lean core): [`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
+
+```bibtex
+@software{chen2026drs,
+  author       = {Chen, Keyu},
+  title        = {{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture 5.1}},
+  year         = {2026},
+  month        = nov,
+  version      = {v2.0.0},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24666339},
+  url          = {https://doi.org/10.5281/zenodo.24658664}
+}
+```
+
 - **Peer-Review Status**: Reproducible computer-assisted proof audited locally and via CI; formal external peer review remains subject to independent community scrutiny.
