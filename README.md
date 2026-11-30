@@ -164,3 +164,4 @@ drs-conjecture-5-1/
 ```
 
 - **Peer-Review Status**: Reproducible computer-assisted proof audited locally and via CI; formal external peer review remains subject to independent community scrutiny.
+- **Contact**: For mathematical questions, verification reports, or academic correspondence, please open a [GitHub Issue](https://github.com/ky-chen23/drs-conjecture-5-1/issues) or reach out via [`@ky-chen23`](https://github.com/ky-chen23).

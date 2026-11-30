@@ -125,3 +125,4 @@ Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture
 ```
 
 - **审稿状态**：本成果为可一键独立复核的计算机辅助证明，正式外部同行评审以学术界后续独立审阅为准。
+- **联系方式**：如有数学讨论、复核反馈或学术交流，欢迎提交 [GitHub Issue](https://github.com/ky-chen23/drs-conjecture-5-1/issues) 或通过个人主页 [`@ky-chen23`](https://github.com/ky-chen23) 联系作者。
