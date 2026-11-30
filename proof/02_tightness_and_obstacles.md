@@ -59,7 +59,7 @@ In the $`N = 2`$ decomposition (`verify_two_step_golden_corner`), the $`2 \times
 \kappa_{\text{prox}}(\lambda) = \frac{4\lambda(1 + \lambda)(1 + \lambda - \lambda^2)}{(1 + 2\lambda)^2},
 ```
 
-which changes sign precisely at $`\lambda = \varphi = \frac{1 + \sqrt{5}}{2}`$. Geometrically, for $`f \equiv 0`$ and piecewise-linear $`g`$ on $`\mathbb{R}`$ with asymmetric slopes across $`s = 0`$, when $`\lambda > \varphi`$ an over-relaxed step $`w_2 = w_1 + \lambda(y_1 - w_1)`$ overshoots the kink tightly enough that $`y_2`$ lands on the steeper branch of $`g`$ with $`4\gamma(1 + \lambda)[g(y_2) - g(0)] > \Vert w_1\Vert^2`$ (matching the 1D RPPA threshold of Gu & Yang 2020 and Taylor & Drori 2023).
+which changes sign precisely at $`\lambda = \varphi = \frac{1 + \sqrt{5}}{2}`$. For an explicit counterexample at every $`\lambda>\varphi`$, take $`\gamma=w_1=1`$, $`f=0`$, $`b=(\lambda-1)/2`$, and $`g(z)=\max\{z,-bz\}`$. Since $`1\in\partial g(0)=[-b,1]`$, the first proximal point is $`y_1=0`$. The relaxed update gives $`w_2=1-\lambda=-2b`$, so $`y_2=-b`$ and $`g(y_2)=b^2`$. This exceeds $`1/[4(1+\lambda)]`$ because $`(\lambda-1)^2(1+\lambda)-1=\lambda(\lambda^2-\lambda-1)>0`$.
 
 ---
 

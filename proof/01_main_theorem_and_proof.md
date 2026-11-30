@@ -161,7 +161,7 @@ E_i := \|x_i + a_i\|^2 + 2 t_i\big[f(x_i) + g(y_i)\big] + t_i(t_i + 2)\|d_i\|^2.
 
 ### 4.1 Local Energy Identity and Three-Point Terminal Schur Complement
 
-For any parameter $`\theta_i \in [0, 2)`$, letting $`J_i := \langle a_i, x_i\rangle - f(x_i)`$ and $`S_i := f(x_i) - f(x_{i+1}) - \langle a_{i+1}, x_i - x_{i+1}\rangle`$, exact algebraic rearrangement (verified in [`verifier/underrelaxed_mid_and_gap.py`](../verifier/underrelaxed_mid_and_gap.py), `verify_three_point_terminal_and_local_energy`) yields
+For a parameter $`\theta_i \in [0, 2)`$, define $`J_i := \langle a_i, x_i\rangle - f(x_i)`$ and $`S_i := f(x_i) - f(x_{i+1}) - \langle a_{i+1}, x_i - x_{i+1}\rangle`$. Write $`M_i^g = \langle \xi_i-\xi_{i+1}, y_i-y_{i+1}\rangle`$ and $`M_i^f = \langle B_i, x_i-x_{i+1}\rangle-\|B_i\|^2/r`$. Both are nonnegative by adding the two directed interpolation inequalities for the same pair. Exact algebraic rearrangement (verified in [`verifier/underrelaxed_mid_and_gap.py`](../verifier/underrelaxed_mid_and_gap.py), `verify_three_point_terminal_and_local_energy`) yields
 
 ```math
 \begin{aligned}
@@ -170,7 +170,8 @@ E_i - E_{i+1}
 &\quad + (2 - \theta_i)\left[\lambda\Big(J_i - \tfrac{\|a_i\|^2}{2r}\Big) + u_i\Big(S_i - \tfrac{\|B_i\|^2}{2r}\Big) + \frac{\lambda}{2r}\left\|a_i + \frac{2r i D_i}{2 - \theta_i}\right\|^2\right] \\
 &\quad + \theta_i(\lambda J_i + u_i S_i)
  + i\left[2(1 + t_i) - \left(\lambda + \frac{2r}{2 - \theta_i}\right)u_i\right]\|D_i\|^2
- + i\left[\frac{2 t_i}{r} - 2 + \frac{(2 - \theta_i)\lambda}{2r}\right]\|B_i\|^2.
+ + i\left[\frac{2 t_i}{r} - 2 + \frac{(2 - \theta_i)\lambda}{2r}\right]\|B_i\|^2 \\
+&\quad + 2i(1+t_i) M_i^g + 2i t_i M_i^f.
 \end{aligned}
 ```
 
@@ -201,15 +202,12 @@ Crucially, $`\partial_r \kappa(T, r) < 0`$ for all $`T, r > 0`$, and at the exac
 
 ### 4.2 Regimes 1–3: Outward-Rounded Integral & Triangular Envelopes on $`(0, 1/14]`$
 
-Summing $`E_i - E_{i+1}`$ from $`i = 1`$ to $`K = N - 1`$ with tapered early weights $`w_i = c(1 - t_i/\tau)_+`$ that vanish once $`t_i \ge \tau`$, applying summation by parts to $`\sum w_i(\lambda J_i + u_i S_i) = \sum w_i\langle x_i, B_i\rangle + \text{boundary}`$, expressing $`x_i`$ backward from the terminal anchor $`q_N`$ via $`x_i - H_i d_i`$, and bounding the quadratic forms in $`(B_i, D_i, q_N)`$ by Cauchy–Schwarz reduces $`E_1 \ge 4(1+T)[f(y_N)+g(y_N)]`$ to proving a dimensionless total energy-consumption ratio $`\mathcal{B}(r, \lambda, T) < 1`$:
+Let $`H_i=2+2T-t_i`$, $`\tau'=\min(\tau,2+2T)`$, $`w_i=c(1-t_i/\tau')_+`$ and $`\theta_i=w_i/H_i`$. The cutoff $`\tau'\le2+2T`$ makes $`\theta_i`$ nonincreasing. Summation by parts in $`\sum_i\theta_i(\lambda J_i+u_i S_i)`$, followed by the backward representation of $`x_i-H_i d_i`$, gives a quadratic budget in $`B_i,D_i,q_N`$.
 
-- **Regime 1: $`\lambda \in (0, 1/64]`$** ([`verifier/small_relaxation.py`](../verifier/small_relaxation.py), `verify_endpoint_envelope`): Bounding dissipation at $`\rho = 11/6 > r_*`$ and terminal energy via $`5(2+T)\kappa(T, r_*) \ge 2T`$ (valid down to $`T \to 0^+`$ because the early cumulative gradient norm scales as $`O(T)`$), outward rational rounding on `10^-8` grid cells over $`T \in (0, 128]`$ plus an exact analytic tail over $`T \in [128, \infty)`$ certifies
+The rational verifier uses $`\tau`$ for its envelope. When $`2+2T<\tau`$, replacing the cutoff changes the local diagonal coefficient by at most $`a t_i(\tau-2-2T)/[\tau(2+2T)]\le1/25`$, where $`a=(1+1/\rho)c`$. For $`(\tau,a)=(11/4,3)`$ and $`(16/7,13/4)`$, substitute $`t_i\le T`$ and complete the square in $`T`$. The original local diagonal coefficient is at least one in this range. Consequently the actual coefficient is at least $`24/25`$ of the grid coefficient, while clipping decreases the numerator weights. Each budget term is homogeneous of degree $`-1`$ in the diagonal coefficients.
 
-```math
-  \sup_{\lambda \in (0, 1/64],\, N \ge 2} \mathcal{B}(r_*, \lambda, (N-1)\lambda) \le \frac{3799923}{4000000} = 0.94998075 < 1.
-```
-
-- **Regimes 2 & 3: $`\lambda \in [1/64, 1/20]`$ and $`[1/20, 1/14]`$** (`verify_shifted_triangular_band`): Using $`\rho = 64/35 > r_*`$ (where $`\kappa(T, 64/35) \ge \kappa(\lambda, 64/35) > 0`$ since $`T = (N-1)\lambda \ge \lambda`$), exact outward-rounded upper-triangular sums certify uniform upper bounds $`\frac{90760411}{100000000} < 1`$ on $`[1/64, 1/20]`$ and $`\frac{4738913}{5000000} < 1`$ on $`[1/20, 1/14]`$.
+- On $`(0,1/64]`$ the endpoint envelope uses $`\rho=11/6`$, the terminal estimate $`5(2+T)\kappa(T,r_*)\ge2T`$, and outward rational rounding on a $`10^{-8}`$ lattice for $`T\le128`$ with an analytic tail. The budget including the clipping factor is at most $`(25/24)(3799923/4000000)<1`$.
+- On $`[1/64,1/20]`$ and $`[1/20,1/14]`$ the triangular verifier uses $`\rho=64/35`$ and $`\kappa(T,\rho)\ge\kappa(\lambda,\rho)>0`$. The resulting bounds are $`(25/24)(90760411/100000000)<1`$ and $`4738913/5000000<1`$. In the second band $`\tau=48/25<2`$.
 
 ### 4.3 Regime 4: Variational Star-Startup & Shifted Tail on $`[1/14, 1/3]`$
 
@@ -219,9 +217,9 @@ On $`\lambda \in [1/14, 1/3]`$ at $`\rho = 64/35`$, define the **shifted potenti
 W_i := E_i - \frac{(i - 2)\lambda}{\rho}\|a_i\|^2 \qquad (i \ge 2).
 ```
 
-- **Finite prefix $`2 \le N < m(\lambda) := \lfloor 3/\lambda \rfloor + 1`$** ($`T < 3`$): Verified directly across 2,978 adaptive dyadic $`(\lambda, T)`$ cells with maximum rational budget $`\frac{99917957}{100000000} < 1`$.
-- **Variational star-startup $`R^2 \ge W_{m(\lambda)}`$**: For $`m = m(\lambda) \in \lbrace 10, \dots, 43\rbrace`$ (covering $`(3/m, \min(1/3, 3/(m-1))]`$ across 33 intervals, plus $`m = 9`$ at $`\lambda = 1/3`$), pairing only the star of interpolation inequalities between step $`i < m`$ and step $`m`$ (plus anchors at $`0`$) with closed-form rational weights clears all $`\lambda`$-denominators after multiplication by $`\lambda`$, yielding a quadratic matrix polynomial $`M_m(\lambda)`$ of size $`(2m - 1) \times (2m - 1)`$. On each subinterval $`[a, b]`$, $`M_m(\lambda)`$ is certified positive semidefinite by checking its quadratic Bernstein control matrices $`M_m(a)`$, $`2 M_m(\frac{a+b}{2}) - \frac{M_m(a) + M_m(b)}{2}`$, and $`M_m(b)`$ via exact rational pivoted $`P M P^\top = L D L^\top`$ factorization (`pivoted_ldlt_psd`, all **100 Bernstein control matrices** verified in exact `fractions.Fraction` arithmetic via `verify_star_startup_interval`).
-- **Infinite tail $`i \ge m(\lambda)`$ and terminal**: Once $`t_i = (i-1)\lambda \ge 3`$ and $`\lambda \le 1/3`$, the $`2 \times 2`$ quadratic form in $`(D_i, B_i)`$ inside $`W_i - W_{i+1}`$ has strictly positive diagonal entries $`p = 2 - \lambda + \frac{2(1-\lambda)v}{\lambda} > 0`$, $`b = \frac{2}{\rho} - \frac{2v}{\lambda} - \frac{v^2}{\rho} > 0`$ and concave determinant in $`v = 1/i \in (0, \lambda/3]`$, verified positive at both endpoints $`v = 0`$ and $`v = \lambda/3`$ in exact `MVPoly` polynomial arithmetic and formally proved in Lean 4 (`DrsConjecture.shifted_tail_descent_small`). And since $`(i - 2)\lambda < (i - 1)\lambda = T`$, $`W_N \ge E_N - \frac{T}{\rho}\Vert a_N\Vert^2 \ge 4(1 + T)[f(y_N) + g(y_N)]`$ holds by the scaled three-point terminal determinant for all $`T \ge 3 > 1`$.
+- **Finite prefix $`2 \le N < m(\lambda) := \lceil 3/\lambda \rceil`$** ($`T < 3`$): Verified directly across 2,978 adaptive dyadic $`(\lambda, T)`$ cells with maximum rational budget $`\frac{99917957}{100000000} < 1`$.
+- **Variational star-startup $`R^2 \ge W_{m(\lambda)}`$**: For $`m = m(\lambda) \in \lbrace 10, \dots, 42\rbrace`$ (covering $`[3/m, \min(1/3, 3/(m-1))]`$ across 33 intervals, plus $`m = 9`$ at $`\lambda = 1/3`$), pairing only the star of interpolation inequalities between step $`i < m`$ and step $`m`$ (plus anchors at $`0`$) with closed-form rational weights clears all $`\lambda`$-denominators after multiplication by $`\lambda`$, yielding a quadratic matrix polynomial $`M_m(\lambda)`$ of size $`(2m - 1) \times (2m - 1)`$. On each subinterval $`[a, b]`$, $`M_m(\lambda)`$ is certified positive semidefinite by checking its quadratic Bernstein control matrices $`M_m(a)`$, $`2 M_m(\frac{a+b}{2}) - \frac{M_m(a) + M_m(b)}{2}`$, and $`M_m(b)`$ via exact rational pivoted $`P M P^\top = L D L^\top`$ factorization (`pivoted_ldlt_psd`, all **100 Bernstein control matrices** verified in exact `fractions.Fraction` arithmetic via `verify_star_startup_interval`).
+- **Infinite tail $`i \ge m(\lambda)`$ and terminal**: Once $`i\lambda \ge 3`$ and $`\lambda \le 1/3`$, the $`2 \times 2`$ quadratic form in $`(D_i, B_i)`$ inside $`W_i - W_{i+1}`$ has strictly positive diagonal entries $`p = 2 - \lambda + \frac{2(1-\lambda)v}{\lambda} > 0`$, $`b = \frac{2}{\rho} - \frac{2v}{\lambda} - \frac{v^2}{\rho} > 0`$ and concave determinant in $`v = 1/i \in (0, \lambda/3]`$, verified positive at both endpoints $`v = 0`$ and $`v = \lambda/3`$ in exact `MVPoly` polynomial arithmetic and formally proved in Lean 4 (`DrsConjecture.shifted_tail_descent_small`). And since $`(i - 2)\lambda < (i - 1)\lambda = T`$, $`W_N \ge E_N - \frac{T}{\rho}\Vert a_N\Vert^2 \ge 4(1 + T)[f(y_N) + g(y_N)]`$ holds by the scaled three-point terminal determinant for all $`T \ge 3-\lambda > 1`$.
 
 ---
 

@@ -67,22 +67,28 @@ Running `verify_all.py` executes all six verification stages end-to-end (`256.66
 
 1. **Global partition & rational stepsize cap check**: Verifies exact endpoint tiling of $`(0, \frac{1+\sqrt{5}}{2}]`$ across all 11 $`\lambda`$-regimes and confirms $`(1 + \rho)^2 > 8`$ ($`\rho > 2\sqrt{2}-1`$) for every rational smoothness cap $`\rho \in \lbrace \frac{64}{35}, \frac{11}{6}, \frac{373}{204}\rbrace`$.
 2. **Horizon $`N = 1`$**: Exact `MVPoly` verification of the closed-form 6-slack + 3-square identity up to $`2\sqrt{2} - 1`$ and the 2D boundary sharpness construction.
-3. **Small under-relaxation $`(0, \frac{1}{3}]`$**: Outward-rounded rational integral/triangular envelopes on $`(0, \frac{1}{64}]`$, $`[\frac{1}{64}, \frac{1}{20}]`$, $`[\frac{1}{20}, \frac{1}{14}]`$, plus 2,978 finite-prefix cells, 33 quadratic Bernstein variational star-startup intervals ($`m(\lambda) = \lfloor 3/\lambda \rfloor + 1 \in \lbrace 10,\dots,43\rbrace`$ with all **100 Bernstein control matrices** certified via exact rational pivoted `LDL^T`), and exact polynomial shifted tail on $`[\frac{1}{14}, \frac{1}{3}]`$.
+3. **Small under-relaxation $`(0, \frac{1}{3}]`$**: Outward-rounded rational integral/triangular envelopes on $`(0, \frac{1}{64}]`$, $`[\frac{1}{64}, \frac{1}{20}]`$, $`[\frac{1}{20}, \frac{1}{14}]`$, plus 2,978 finite-prefix cells, 33 quadratic Bernstein variational star-startup intervals ($`m(\lambda) = \lceil 3/\lambda \rceil \in \lbrace 9,\dots,42\rbrace`$ with all **100 Bernstein control matrices** certified via exact rational pivoted `LDL^T`), and exact polynomial shifted tail on $`[\frac{1}{14}, \frac{1}{3}]`$.
 4. **Mid under-relaxation & final gap $`[\frac{1}{3}, 1]`$**: Scaled potential $`V_i`$ on $`[\frac{1}{3}, \frac{2}{3}]`$, shifted potential $`W_i`$ on $`[\frac{2}{3}, \frac{7}{9}]`$, exact polynomial three-point terminal Schur complement, and the function-value redistributed 2-parameter compatible potential $`U_k^{(p, q)}`$ closing $`[\frac{7}{9}, \frac{8}{9}]`$ and $`[\frac{8}{9}, 1]`$.
 5. **Over-relaxation & golden-ratio corner $`[1, \frac{1+\sqrt{5}}{2}]`$**: 7-feature over-relaxed potential $`U_k^{\text{over}}`$ on $`[1, \frac{6}{5}]`$ and $`[\frac{6}{5}, \frac{7}{5}]`$, exact golden-ratio block decomposition for $`N = 2`$ on $`[\frac{37}{25}, \frac{1+\sqrt{5}}{2}]`$, and 4-cell split backward gradient bridges ($`k = 10 \to 45 \to 64`$) + uniform tail descent ($`k \ge 64`$) on $`[\frac{7}{5}, \frac{81}{50}] \supset [\frac{7}{5}, \frac{1+\sqrt{5}}{2}]`$. *(Note: An exploratory conic SDP search for a direct 7-feature affine in $`k`$ uniform tail descent at $`m \le 32`$ across $`[7/5, 81/50]`$, halves, and quarters returned infeasible everywhere, confirming why the 159 exact rational `LDL^T` bridges in `07`/`08` are retained intact.)*
 6. **Independent sanity & fault-injection self-tests**: 350 exact sharpness trajectories, 2D non-monotonicity and ADMM non-domination counterexamples, 15 rational Huber + $`|z|`$ kink trajectories, and negative/asymmetric matrix rejection checks.
 
 ---
 
-## Lean 4 + Mathlib Formalization Status (`lean/`)
+## Lean 4 formalization
 
-In addition to the complete pure-Python exact rational proof covering the entire parameter rectangle $`(0, 2\sqrt{2}-1] \times (0, \frac{1+\sqrt{5}}{2}]`$, the repository includes an actively developed **Lean 4 + Mathlib formalization** ([`./lean/README.md`](./lean/README.md)) compiled under `leanprover/lean4:v4.28.0` with **zero `sorry`**.
+Lean and Mathlib v4.28.0 compile both public theorems.
+`DrsConjecture.conjecture_5_1` gives the last proximal objective bound for
+every paper horizon `N ≥ 1`, every `0 < γL ≤ 2√2−1`, and every
+`0 < λ ≤ (1+√5)/2` in a real Hilbert space.
+`DrsConjecture.rppa_golden_ratio_bound` specializes to the zero smooth
+summand and every positive proximal stepsize. [Public Lean statements](./lean/DrsConjecture/MainTheorem.lean)
 
-| Layer | Scope & Key Theorems | Axiom Footprint (`#print axioms`) |
-| :--- | :--- | :--- |
-| **Core Foundations & Engines** (`Basic`, `Normalization`, `GramKernel`, `OneStep`, `TwoStepGolden`, `Sharpness`, `TailDeterminant`, `IntLdlt`, `CertEngine`) | Hilbert-space DRS/RPPA definitions, canonical gauge reduction, Gram/Bernstein/Positivstellensatz soundness, universal $`N = 1`$ theorem, $`N = 2`$ golden-ratio corner theorem, 1D global sharpness & 2D $`N = 1`$ sharpness ratio, all three algebraic infinite-tail descent + induction theorems, and pure-kernel integer Bareiss/Bernstein certificate replay soundness (`fixedCert_sound`, `correctedCert_sound_V/W`). | **Standard axioms only**: `[propext, Classical.choice, Quot.sound]` |
-| **End-to-End Interval Replay** (`Certs/Interval_1_3_to_2_3`, `Certs/Interval_2_3_to_7_9`) | Complete all $`N`$ ($`N \ge 1`$) machine-checked proofs of Conjecture 5.1 across $`\lambda \in [\frac{1}{3}, \frac{2}{3}]`$ (`drs_bound_interval_1_3_to_2_3`, 15 certs from `01`) and $`\lambda \in [\frac{2}{3}, \frac{7}{9}]`$ (`drs_bound_interval_2_3_to_7_9`, 5 certs from `02`). | Standard axioms + `Lean.ofReduceBool`, `Lean.trustCompiler` (used strictly on concrete integer certificate leaf checks via `native_decide`) |
-| **Remaining Regimes** (`(0, 1/3]` and `[7/9, φ]`) | Fully certified over $`\mathbb{Q}`$ in [`tiny_kernel.py`](./tiny_kernel.py) and [`verify_all.py`](./verify_all.py); Lean 4 certificate replay and top-level `conjecture_5_1` assembly are **in progress** for a subsequent release. | Exact rational stdlib verification (zero floats, zero solvers) |
+The final point has zero-based orbit index `N-1`. The small-relaxation proof
+joins an endpoint mesh, two middle bands, 2,978 prefix cells and 100 Bernstein
+control matrices. The golden-ratio regime uses 159 finite bridge certificates
+before the infinite tail. The analytic and certificate soundness lemmas use
+the standard Lean axioms. Concrete integer and rational checks use
+`native_decide`. [Build and axiom audit](./lean/README.md)
 
 ---
 

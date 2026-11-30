@@ -1,3 +1,4 @@
+import DrsConjecture.IntArray
 import DrsConjecture.GramKernel
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
@@ -108,24 +109,6 @@ def bareissLoop (n : ℕ) : ℕ → Array ℤ → ℤ → Bool
 /-- Top-level exact Bareiss PSD check for an `n × n` integer matrix `A`. -/
 def bareissPsdCheck (n : ℕ) (A : Array ℤ) : Bool :=
   bareissLoop n n A 1
-
-/-- Fast single-pass parser from a whitespace-separated integer string literal to `Array ℤ`.
-Allows large certificate matrices and weight arrays to elaborate as a single AST string literal node
-while `checkCert` verifies every entry at `native_decide` / `decide` time. -/
-def parseIntArray (s : String) : Array ℤ :=
-  let (out, cur, sign, inNum) :=
-    s.foldl
-      (fun (acc, cur, sign, inNum) c =>
-        if c == '-' then
-          (acc, cur, -1, true)
-        else if '0' ≤ c ∧ c ≤ '9' then
-          (acc, cur * 10 + ((c.toNat - '0'.toNat : ℕ) : ℤ), sign, true)
-        else if inNum then
-          (acc.push (sign * cur), 0, 1, false)
-        else
-          (acc, 0, 1, false))
-      (Array.empty, (0 : ℤ), (1 : ℤ), false)
-  if inNum then out.push (sign * cur) else out
 
 end IntHelpers
 
@@ -555,6 +538,126 @@ theorem gramQuad_pstell_deg0_nonneg {n : ℕ}
     rw [h00 i j, h01 i j, h02 i j]
     ring
   linarith
+
+/-- Nonnegativity of a Gram quadratic form is preserved by reindexing its basis. -/
+theorem gramQuadF_nonneg_of_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (e : ι ≃ κ) (M : κ → κ → ℝ)
+    (hM : ∀ v : κ → H, 0 ≤ gramQuadF M v) (u : ι → H) :
+    0 ≤ gramQuadF (fun i j => M (e i) (e j)) u := by
+  have heq : gramQuadF (fun i j => M (e i) (e j)) u
+      = gramQuadF M (fun k => u (e.symm k)) := by
+    unfold gramQuadF
+    refine Fintype.sum_equiv e _ _ fun i => ?_
+    refine Fintype.sum_equiv e _ _ fun j => ?_
+    simp
+  rw [heq]
+  exact hM _
+
+/-- Exact Positivstellensatz `deg_t = 2` soundness on `t ≥ 0, s ∈ [0, 1]` (`rational_core.py`). -/
+theorem gramQuadF_pstell_deg2_nonneg {n : ℕ}
+    (Q : Fin 3 → Fin 3 → Fin n → Fin n → ℝ)
+    (M0 : (Fin 4 × Fin n) → (Fin 4 × Fin n) → ℝ)
+    (Mt Ms : (Fin 2 × Fin n) → (Fin 2 × Fin n) → ℝ)
+    (Mts : Fin n → Fin n → ℝ)
+    (hM0 : ∀ v : Fin 4 × Fin n → H, 0 ≤ gramQuadF M0 v)
+    (hMt : ∀ v : Fin 2 × Fin n → H, 0 ≤ gramQuadF Mt v)
+    (hMs : ∀ v : Fin 2 × Fin n → H, 0 ≤ gramQuadF Ms v)
+    (hMts : ∀ v : Fin n → H, 0 ≤ gramQuad Mts v)
+    (h00 : ∀ i j, Q 0 0 i j = M0 (0, i) (0, j))
+    (h20 : ∀ i j, Q 2 0 i j = M0 (1, i) (1, j))
+    (h02 : ∀ i j, Q 0 2 i j = M0 (2, i) (2, j) - Ms (0, i) (0, j))
+    (h22 : ∀ i j, Q 2 2 i j = M0 (3, i) (3, j) - Ms (1, i) (1, j))
+    (h10 : ∀ i j, Q 1 0 i j = M0 (0, i) (1, j) + M0 (1, i) (0, j) + Mt (0, i) (0, j))
+    (h01 : ∀ i j, Q 0 1 i j = M0 (0, i) (2, j) + M0 (2, i) (0, j) + Ms (0, i) (0, j))
+    (h21 : ∀ i j, Q 2 1 i j = M0 (1, i) (3, j) + M0 (3, i) (1, j) + Ms (1, i) (1, j))
+    (h12 : ∀ i j, Q 1 2 i j = (M0 (2, i) (3, j) + M0 (3, i) (2, j)) + Mt (1, i) (1, j)
+        - (Ms (0, i) (1, j) + Ms (1, i) (0, j)) - Mts i j)
+    (h11 : ∀ i j, Q 1 1 i j = (M0 (0, i) (3, j) + M0 (3, i) (0, j) + M0 (1, i) (2, j) + M0 (2, i) (1, j))
+        + (Mt (0, i) (1, j) + Mt (1, i) (0, j))
+        + (Ms (0, i) (1, j) + Ms (1, i) (0, j)) + Mts i j)
+    {t s : ℝ} (ht0 : 0 ≤ t) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (u : Fin n → H) :
+    0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, t ^ (a : ℕ) * s ^ (b : ℕ) * gramQuad (Q a b) u := by
+  let v0 : Fin 4 × Fin n → H := fun ⟨p, i⟩ => match p with
+    | 0 => u i
+    | 1 => t • u i
+    | 2 => s • u i
+    | 3 => (t * s) • u i
+  let vt : Fin 2 × Fin n → H := fun ⟨p, i⟩ => if p = 0 then u i else s • u i
+  let vs : Fin 2 × Fin n → H := fun ⟨p, i⟩ => if p = 0 then u i else t • u i
+  have h1 : 0 ≤ gramQuadF M0 v0 := hM0 v0
+  have h2 : 0 ≤ t * gramQuadF Mt vt := mul_nonneg ht0 (hMt vt)
+  have h3 : 0 ≤ s * (1 - s) * gramQuadF Ms vs :=
+    mul_nonneg (mul_nonneg hs0 (sub_nonneg.mpr hs1)) (hMs vs)
+  have h4 : 0 ≤ t * s * (1 - s) * gramQuad Mts u :=
+    mul_nonneg (mul_nonneg (mul_nonneg ht0 hs0) (sub_nonneg.mpr hs1))
+      (hMts u)
+  have hid : (∑ a : Fin 3, ∑ b : Fin 3, t ^ (a : ℕ) * s ^ (b : ℕ) * gramQuad (Q a b) u)
+      = gramQuadF M0 v0 + t * gramQuadF Mt vt + s * (1 - s) * gramQuadF Ms vs
+        + t * s * (1 - s) * gramQuad Mts u := by
+    unfold gramQuad gramQuadF
+    simp_rw [Fintype.sum_prod_type]
+    have h4swap : ∀ F : Fin 4 → Fin 4 → Fin n → Fin n → ℝ,
+        (∑ p : Fin 4, ∑ i : Fin n, ∑ q : Fin 4, ∑ j : Fin n, F p q i j)
+          = ∑ p : Fin 4, ∑ q : Fin 4, ∑ i : Fin n, ∑ j : Fin n, F p q i j := fun F => by
+      refine Finset.sum_congr rfl fun p _ => Finset.sum_comm
+    have h2swap : ∀ F : Fin 2 → Fin 2 → Fin n → Fin n → ℝ,
+        (∑ p : Fin 2, ∑ i : Fin n, ∑ q : Fin 2, ∑ j : Fin n, F p q i j)
+          = ∑ p : Fin 2, ∑ q : Fin 2, ∑ i : Fin n, ∑ j : Fin n, F p q i j := fun F => by
+      refine Finset.sum_congr rfl fun p _ => Finset.sum_comm
+    rw [h4swap, h2swap, h2swap]
+    simp only [Fin.sum_univ_three, Fin.sum_univ_four, Fin.sum_univ_two, Fin.isValue,
+        Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, one_mul, mul_add,
+        Finset.mul_sum]
+    simp only [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    simp [v0, vt, vs, Fin.isValue]
+    simp_rw [real_inner_smul_left, real_inner_smul_right]
+    rw [h00 i j, h01 i j, h02 i j, h10 i j, h11 i j, h12 i j, h20 i j, h21 i j, h22 i j]
+    ring
+  linarith
+
+/-- Flat-matrix quadratic Positivstellensatz soundness for Bareiss-certified blocks.
+The block order is `[1, t, s, t*s]` for `M0`, `[1, s]` for `Mt`, and `[1, t]` for `Ms`. -/
+theorem gramQuad_pstell_deg2_nonneg {n : ℕ}
+    (Q : Fin 3 → Fin 3 → Fin n → Fin n → ℝ)
+    (M0 : Fin (4 * n) → Fin (4 * n) → ℝ)
+    (Mt Ms : Fin (2 * n) → Fin (2 * n) → ℝ)
+    (Mts : Fin n → Fin n → ℝ)
+    (hM0 : ∀ v : Fin (4 * n) → H, 0 ≤ gramQuad M0 v)
+    (hMt : ∀ v : Fin (2 * n) → H, 0 ≤ gramQuad Mt v)
+    (hMs : ∀ v : Fin (2 * n) → H, 0 ≤ gramQuad Ms v)
+    (hMts : ∀ v : Fin n → H, 0 ≤ gramQuad Mts v)
+    (h00 : ∀ i j, Q 0 0 i j = M0 (finProdFinEquiv (0, i)) (finProdFinEquiv (0, j)))
+    (h20 : ∀ i j, Q 2 0 i j = M0 (finProdFinEquiv (1, i)) (finProdFinEquiv (1, j)))
+    (h02 : ∀ i j, Q 0 2 i j = M0 (finProdFinEquiv (2, i)) (finProdFinEquiv (2, j)) - Ms (finProdFinEquiv (0, i)) (finProdFinEquiv (0, j)))
+    (h22 : ∀ i j, Q 2 2 i j = M0 (finProdFinEquiv (3, i)) (finProdFinEquiv (3, j)) - Ms (finProdFinEquiv (1, i)) (finProdFinEquiv (1, j)))
+    (h10 : ∀ i j, Q 1 0 i j = M0 (finProdFinEquiv (0, i)) (finProdFinEquiv (1, j)) + M0 (finProdFinEquiv (1, i)) (finProdFinEquiv (0, j)) + Mt (finProdFinEquiv (0, i)) (finProdFinEquiv (0, j)))
+    (h01 : ∀ i j, Q 0 1 i j = M0 (finProdFinEquiv (0, i)) (finProdFinEquiv (2, j)) + M0 (finProdFinEquiv (2, i)) (finProdFinEquiv (0, j)) + Ms (finProdFinEquiv (0, i)) (finProdFinEquiv (0, j)))
+    (h21 : ∀ i j, Q 2 1 i j = M0 (finProdFinEquiv (1, i)) (finProdFinEquiv (3, j)) + M0 (finProdFinEquiv (3, i)) (finProdFinEquiv (1, j)) + Ms (finProdFinEquiv (1, i)) (finProdFinEquiv (1, j)))
+    (h12 : ∀ i j, Q 1 2 i j = (M0 (finProdFinEquiv (2, i)) (finProdFinEquiv (3, j)) + M0 (finProdFinEquiv (3, i)) (finProdFinEquiv (2, j))) + Mt (finProdFinEquiv (1, i)) (finProdFinEquiv (1, j))
+        - (Ms (finProdFinEquiv (0, i)) (finProdFinEquiv (1, j)) + Ms (finProdFinEquiv (1, i)) (finProdFinEquiv (0, j))) - Mts i j)
+    (h11 : ∀ i j, Q 1 1 i j = (M0 (finProdFinEquiv (0, i)) (finProdFinEquiv (3, j)) + M0 (finProdFinEquiv (3, i)) (finProdFinEquiv (0, j)) + M0 (finProdFinEquiv (1, i)) (finProdFinEquiv (2, j)) + M0 (finProdFinEquiv (2, i)) (finProdFinEquiv (1, j)))
+        + (Mt (finProdFinEquiv (0, i)) (finProdFinEquiv (1, j)) + Mt (finProdFinEquiv (1, i)) (finProdFinEquiv (0, j)))
+        + (Ms (finProdFinEquiv (0, i)) (finProdFinEquiv (1, j)) + Ms (finProdFinEquiv (1, i)) (finProdFinEquiv (0, j))) + Mts i j)
+    {t s : ℝ} (ht0 : 0 ≤ t) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (u : Fin n → H) :
+    0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, t ^ (a : ℕ) * s ^ (b : ℕ) * gramQuad (Q a b) u := by
+  apply gramQuadF_pstell_deg2_nonneg Q
+    (fun i j => M0 (finProdFinEquiv i) (finProdFinEquiv j))
+    (fun i j => Mt (finProdFinEquiv i) (finProdFinEquiv j))
+    (fun i j => Ms (finProdFinEquiv i) (finProdFinEquiv j)) Mts
+    (gramQuadF_nonneg_of_equiv finProdFinEquiv M0 hM0)
+    (gramQuadF_nonneg_of_equiv finProdFinEquiv Mt hMt)
+    (gramQuadF_nonneg_of_equiv finProdFinEquiv Ms hMs) hMts
+    h00
+    h20
+    h02
+    h22
+    h10
+    h01
+    h21
+    h12
+    h11
+    ht0 hs0 hs1 u
 
 end UnscaledBernsteinAndKernel
 

@@ -155,7 +155,8 @@ def verify_endpoint_envelope(r: Q = Q(11, 6), limit: Q = Q(1, 64)) -> dict:
         if kappa_expr(left, r) > 0:
             terminal = min(terminal, cap(end) / (4 * kappa_expr(left, r) * denom**2))
         total = upper(root + terminal + sd / 4)
-        require(total < 1, f"Endpoint envelope >= 1 at left={left}: {total}")
+        # Clipping the short-time taper retains at least 24/25 of the dissipation.
+        require(total < Q(24, 25), f"Endpoint budget exceeds the taper margin at {left}: {total}")
         worst = max(worst, total)
 
     return {
@@ -225,6 +226,7 @@ def verify_shifted_triangular_band(r: Q, lo: Q, upper_lambda: Q, c: Q, tau: Q) -
     _verify_kappa_t_increasing(r)
 
     start_lo = lo
+    budget_limit = Q(24, 25) if tau > 2 else Q(1)
     time_grid = [Q(0), lo]
     while time_grid[-1] < 64:
         time_grid.append(min(Q(64), time_grid[-1] * Q(9, 8)))
@@ -235,7 +237,8 @@ def verify_shifted_triangular_band(r: Q, lo: Q, upper_lambda: Q, c: Q, tau: Q) -
         hi = min(upper_lambda, cur * Q(65, 64))
         for left, right in zip(time_grid, time_grid[1:] + [None]):
             val = triangular_budget(r, cur, hi, left, right, c, tau)
-            require(val < 1, f"Triangular budget >= 1 on [{cur},{hi}]x[{left},{right}]: {val}")
+            require(val < budget_limit,
+                    f"Triangular budget exceeds {budget_limit} on [{cur},{hi}]x[{left},{right}]: {val}")
             worst = max(worst, val)
             cells += 1
         cur = hi

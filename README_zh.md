@@ -74,15 +74,16 @@ python -B verify_all.py
 
 ---
 
-## Lean 4 + Mathlib 形式化进度（`./lean/`）
+## Lean 4 形式化
 
-除完整覆盖整个参数域 $`(0, 2\sqrt{2}-1] \times (0, \frac{1+\sqrt{5}}{2}]`$ 的纯 Python 标准库精确有理证明外，仓库还在 [`./lean/`](./lean/) 下持续推进 **`leanprover/lean4:v4.28.0` + Mathlib `v4.28.0`** 形式化证明（全部已合入模块**零 `sorry`**，详见 [`./lean/README.md`](./lean/README.md)）：
+Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture_5_1`
+给出任意实 Hilbert 空间中，全部 `0 < γL ≤ 2√2−1`、`0 < λ ≤ (1+√5)/2`
+及整数 `N ≥ 1` 的末次目标值界。`DrsConjecture.rppa_golden_ratio_bound` 取光滑函数恒为零，
+适用于任意正的邻近步长。[顶层 Lean 陈述](./lean/DrsConjecture/MainTheorem.lean)
 
-| 层级 | 已验证内容与核心定理 | 公理审计（`#print axioms`） |
-| :--- | :--- | :--- |
-| **核心理论与通用引擎**（9 个模块：`Basic`、`Normalization`、`GramKernel`、`OneStep`、`TwoStepGolden`、`Sharpness`、`TailDeterminant`、`IntLdlt`、`CertEngine`） | Hilbert 空间 DRS/RPPA 定义、规范化规约、Gram/Bernstein/Positivstellensatz 健全性、全局 $`N=1`$ 定理、$`N=2`$ 黄金分割角区定理、一维全局紧性与二维 $`N=1`$ 阈值锐度比、三组无穷尾段下降与数学归纳，以及纯内核无分数 Bareiss 与整数 Bernstein 证书回放健全性（`fixedCert_sound`、`correctedCert_sound_V/W`）。 | **仅标准公理**：`[propext, Classical.choice, Quot.sound]` |
-| **全步长区间端到端闭环**（`Certs/Interval_1_3_to_2_3`、`Certs/Interval_2_3_to_7_9`） | 在 Lean 4 中端到端证完整个 $`\lambda \in [\frac{1}{3}, \frac{2}{3}]`$（`drs_bound_interval_1_3_to_2_3`，回放 `01` 全部 15 张证书）与 $`\lambda \in [\frac{2}{3}, \frac{7}{9}]`$（`drs_bound_interval_2_3_to_7_9`，回放 `02` 全部 5 张证书）上对**任意 $`N \ge 1`$** 的 Conjecture 5.1。 | 标准公理 + `Lean.ofReduceBool`、`Lean.trustCompiler`（仅用于具体整数证书叶子检验的 `native_decide`） |
-| **其余参数区间**（$`(0, \frac{1}{3}]`$ 与 $`[\frac{7}{9}, \varphi]`$） | 已在 [`tiny_kernel.py`](./tiny_kernel.py) 与 [`verify_all.py`](./verify_all.py) 中通过精确有理算术全域核验；Lean 4 证书回放与顶层总定理拼接正在推进中（计划在后续版本发布）。 | 纯标准库精确有理核验（零浮点、零求解器） |
+论文的第 `N` 步对应 Lean 的 `O.y (N-1)`。小松弛区的证明用到端点网格、两个中间区间、
+2,978 个有限前缀格元和 100 个 Bernstein 控制矩阵。黄金比例区间通过 159 座有限桥梁接入无穷下降段。
+解析证明与证书健全性引理使用 Lean 标准公理，具体整数和有理格元使用 `native_decide`。[构建与公理审计](./lean/README.md)
 
 ---
 

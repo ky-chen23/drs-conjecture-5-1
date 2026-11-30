@@ -16,7 +16,7 @@ For unambiguous cross-referencing across all four conjectures in `arXiv:2509.066
 | **Conjecture 3** (p. 15) | Conjecture 6.1 | Nonsmooth DRS with time-varying Silver relaxation schedule $`\lambda_k`$ | **Outside our scope** (time-varying schedule) |
 | **Conjecture 4** (p. 16) | Conjecture 6.2 | Momentum-accelerated DRS (Algorithm 3) achieving $`O(1/N^2)`$ | **Outside our scope** (accelerated three-sequence variant) |
 
-In `arXiv:2509.06676v2` itself, Theorem 4.1 (PDF Theorem 3, p. 8) proved the exact rate $`\frac{\Vert w_1 - w^\star\Vert^2}{4\gamma[1 + (N-1)\lambda]}`$ in the **nonsmooth** case ($`L = \infty`$ absent, i.e. both $`f, g`$ general proper closed convex) for pure under-relaxation $`\lambda \in (0, 1]`$ with constant $`2\gamma[1 + (N-1)\lambda]`$ in the denominator (twice as large as the smooth-plus-nonsmooth bound), and Section 5 verified Conjecture 5.1 numerically via PEP for small horizons while noting its analytic proof as an open problem.
+Section 4 establishes linear convergence of distance to the fixed-point set under an error-bound condition (Theorem 4.2). Section 5 states the last-iterate composite objective-gap conjecture studied here. [Original paper, Sections 4 and 5](https://arxiv.org/html/2509.06676v2)
 
 ---
 
@@ -24,12 +24,12 @@ In `arXiv:2509.06676v2` itself, Theorem 4.1 (PDF Theorem 3, p. 8) proved the exa
 
 | Reference | Algorithm & Assumptions | Dimension | Parameter Regime | Rate / Result | Relation to Theorem 1.1 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gu & Yang (2020)**, *SIAM J. Optim.* 30(3) | Relaxed PPA ($`f \equiv 0`$) | $`\dim\mathcal{H} = 1`$ (and $`\lambda \le \sqrt{2}`$ in $`\mathcal{H}`$ for subgradient norm) | $`0 < \lambda \le \frac{1+\sqrt{5}}{2}`$ (1D) | Tight residual/subgradient rate | Covers $`f \equiv 0`$ in 1D; left general-dimensional objective rate on $`(\sqrt{2}, \varphi]`$ open |
-| **Taylor & Drori (2023)**, *Math. Program.* 199 | Relaxed PPA ($`f \equiv 0`$, $`g`$ smooth or nonsmooth) | $`\dim\mathcal{H} = 1`$ on $`(\sqrt{2}, \varphi]`$ | $`0 < \lambda \le \frac{1+\sqrt{5}}{2}`$ | Exact subgradient / objective PEP rates | Covers $`f \equiv 0`$; composite splitting $`f + g`$ with $`L`$-smooth $`f`$ not treated |
+| **Gu & Yang (2020)** | Proximal point for maximal monotone inclusion | General monotone operators | Standard proximal point | Tight sublinear convergence analysis | The performance criterion is the inclusion residual. [Paper](https://doi.org/10.1137/19M1299049) |
+| **Taylor & Drori (2023)** | First-order gradient methods | Smooth strongly convex functions | Condition-number dependent | Optimal worst-case distance to the solution | Provides a comparison for performance estimation. [Paper](https://arxiv.org/abs/2101.09741) |
 | **Wang, Ma, Yang & Zhou (2024)**, `arXiv:2410.08890` | Relaxed PPA ($`f \equiv 0`$) | Arbitrary $`\mathbb{R}^d`$ | $`0 < \lambda \le \sqrt{2}`$ | Exact $`g(y_N) - g^\star \le \frac{\Vert w_1 - s\Vert^2}{4\gamma[1+(N-1)\lambda]}`$ | Corollary 1.3 ($`f \equiv 0`$) extends their general $`\mathbb{R}^d`$ objective theorem from $`\sqrt{2}`$ to $`\varphi = \frac{1+\sqrt{5}}{2}`$ |
 | **Davis & Yin (2016 / 2017)** | DRS / Three-operator splitting | Hilbert space $`\mathcal{H}`$ | $`\gamma L < 2`$ or ergodic / residual | Ergodic $`O(1/N)`$ or non-tight constants | Does not establish the sharp non-ergodic constant $`\frac{1}{4\gamma[1+(N-1)\lambda]}`$ or thresholds $`(r_*, \varphi)`$ |
 | **Ryu, Taylor, Bergeling & Giselsson (2020)**, *SIOPT* 30(3) | Operator splitting PEP | Hilbert space $`\mathcal{H}`$ | Fixed-point residual / strongly monotone | Tight contraction / residual rates | Does not address smooth + nonsmooth last-iterate objective suboptimality |
-| **Abbaszadehpeivasti & Zamani (2025)**, `arXiv:2509.06676v2` | Relaxed DRS | $`\mathbb{R}^d`$ | Nonsmooth $`\lambda \in (0, 1]`$ proved; smooth $`(0, r_*) \times (0, \varphi)`$ conjectured | Conjectured $`\frac{\Vert w_1 - w^\star\Vert^2}{4\gamma[1+(N-1)\lambda]}`$ | **Theorem 1.1 proves Conjecture 5.1 (PDF Conjecture 2) in full + both closed upper endpoints** |
+| **Abbaszadehpeivasti & Zamani (2025)**, `arXiv:2509.06676v2` | Relaxed DRS | $`\mathbb{R}^d`$ | Smooth $`(0, r_*) \times (0, \varphi)`$ conjectured | Conjectured $`\frac{\Vert w_1 - w^\star\Vert^2}{4\gamma[1+(N-1)\lambda]}`$ | **Theorem 1.1 proves Conjecture 5.1 (PDF Conjecture 2) in full + both closed upper endpoints** |
 | **Upadhyaya, Das Gupta, Taylor, Banert & Giselsson (2025)**, `arXiv:2506.24076` (`AutoLyap`) | Automated Lyapunov SDP search | $`\mathcal{H}`$ | Numerical SDP / user-chosen template | Software framework for numerical Lyapunov search | Numerical SDP tool; does not prove Conjecture 5.1 or construct exact rational multi-regime / star-startup / redistributed certificates |
 
 ---
@@ -46,9 +46,10 @@ To maintain strict mathematical transparency, we distinguish three separate clai
      - Unified exact positive semidefiniteness via rational pivoted $`P M P^\top = L D L^\top`$ factorization with exact entrywise reconstruction across all certificate matrices and Bernstein star-startup control matrices;
      - Exact outward-rounded rational bounds (`upper`, `upper_sqrt` verified via `res * res >= x`) on small-relaxation sums.
 
-2. **Literature Check Status (Targeted Audit as of November 2026)**:
-   - Direct inspection of `arXiv:2509.06676` confirms `v2` (September 13, 2025) as the latest posted version and verifies that Conjecture 5.1 (PDF Conjecture 2) is open therein.
-   - Forward-citation and adjacent-keyword checks across Google Scholar, Semantic Scholar, OpenAlex, and arXiv identified no prior or concurrent preprint proving or refuting Conjecture 5.1 (PDF Conjecture 2), nor proving the general-dimensional RPPA objective rate on $`(\sqrt{2}, \varphi]`$.
+2. **Contemporaneous results and scope (November 2026)**
+   - Chikhi derives the exact final proximal objective gap for positive $s$-composable schedules and applies it to the original silver schedule. His constant-schedule result identifies a horizon-dependent relaxation optimizing the terminal residual. Our RPPA statement concerns the objective gap for each fixed relaxation up to the golden ratio. [Chikhi, arXiv:2609.13765v2](https://arxiv.org/abs/2609.13765v2)
+   - Wang, Ma, Yang and Zhou give the tight constant-relaxation objective and subgradient bounds through $\sqrt{2}$ and analyze two families of variable relaxation schedules. [Wang et al., journal publication](https://doi.org/10.1287/ijoo.2025.0075)
+   - The November 2026 counterexample report concerns Conjecture 3.5, the fixed-point residual under cocoercivity. Conjecture 5.1 measures the composite objective at the proximal output. [Counterexample manuscript and exact witnesses](https://evidencepress.org/releases/douglas-rachford-residual-counterexamples/)
 
 3. **AI-Assistance Disclosure & Peer-Review Caveat**:
    - Following mathematical community disclosure standards (including the *Leiden Declaration on Artificial Intelligence and Mathematics*), the human author holds sole authorship and full accountability for all claims and proofs. Generative AI tools assisted with proof exploration, Lyapunov template iteration, scripting, exposition, and Lean 4 formalization engineering; no step of the proof trusts unverified AI reasoning, as every claim is independently re-checked by the deterministic pure-stdlib exact rational kernel and Lean 4.

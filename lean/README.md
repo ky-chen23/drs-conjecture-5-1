@@ -1,13 +1,14 @@
-# Lean 4 + Mathlib Formalization (`DrsConjecture`)
+# Lean formalization of Conjecture 5.1
 
-This directory contains the **Lean 4 + Mathlib formalization** of the core dimension-free functional analysis, Hilbert-space kernel soundness, closed-form boundary theorems, global sharpness construction, universal infinite-tail descent machinery, pure-kernel reflective integer certificate engine, and the first two complete all $`N`$ interval proofs ($`\lambda \in [\frac{1}{3}, \frac{2}{3}]`$ and $`\lambda \in [\frac{2}{3}, \frac{7}{9}]`$) for Abbaszadehpeivasti–Zamani Conjecture 5.1 (`arXiv:2509.06676v2`).
+The library uses Lean and Mathlib v4.28.0. The public statements are in
+[MainTheorem.lean](./DrsConjecture/MainTheorem.lean). For paper horizon
+`N ≥ 1`, the final proximal point is `O.y (N-1)`. The objective gap is bounded by
+`‖O.w 0 - O.wStar‖² / (4 * γ * (1 + (N-1) * λ))`.
 
-All modules compile cleanly under **`leanprover/lean4:v4.28.0`** with **zero `sorry`**:
-- All **17 core/engine theorems** depend **only on the three standard axioms** (`[propext, Classical.choice, Quot.sound]`).
-- The **2 end-to-end all-`N` interval theorems** (`drs_bound_interval_1_3_to_2_3`, `drs_bound_interval_2_3_to_7_9`) additionally use `native_decide` strictly on the 20 concrete integer certificate leaf checks (`[propext, Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound]`).
-- Remaining regimes (`(0, 1/3]` and `[7/9, φ]`) are fully certified in exact rational arithmetic by `../tiny_kernel.py` and `../verify_all.py`; their Lean 4 certificate replay and top-level `conjecture_5_1` assembly are planned for a future release.
-
----
+The compiled public theorems are `DrsConjecture.conjecture_5_1` and
+`DrsConjecture.rppa_golden_ratio_bound`. They cover every
+`0 < γL ≤ 2√2−1`, `0 < λ ≤ (1+√5)/2` and integer `N ≥ 1`. For RPPA,
+the stepsize γ is any positive real.
 
 ## Verified Modules & Key Theorems
 
@@ -24,17 +25,17 @@ All modules compile cleanly under **`leanprover/lean4:v4.28.0`** with **zero `so
 | [`DrsConjecture/CertEngine.lean`](./DrsConjecture/CertEngine.lean) | Pure-kernel unified certificate replay engine over `CanonicalDrs`: exact integer trajectory coordinates, universal row-slack nonnegativity (`interp_row_nonneg`), fixed-horizon Bernstein checker (`checkFixedCert`, `fixedCert_sound`), and `deg_t = 0` corrected startup checker (`checkCorrectedCert`, `correctedCert_sound_V`, `correctedCert_sound_W`). |
 | [`DrsConjecture/Certs/Interval_1_3_to_2_3.lean`](./DrsConjecture/Certs/Interval_1_3_to_2_3.lean) | Complete closed-loop certificate replay for `01_interval_1_3_to_2_3.json` (exported via [`tools/export_01.py`](./tools/export_01.py)): 15 integer certificates verified via `native_decide` leaf checks + full end-to-end all-`N` theorem `drs_bound_interval_1_3_to_2_3` across `λ ∈ [1/3, 2/3]`, `0 < γL ≤ 2√2 - 1`, and all real Hilbert spaces `H`. |
 | [`DrsConjecture/Certs/Interval_2_3_to_7_9.lean`](./DrsConjecture/Certs/Interval_2_3_to_7_9.lean) | Complete closed-loop certificate replay for `02_interval_2_3_to_7_9.json` (exported via [`tools/export_02.py`](./tools/export_02.py)): 5 integer certificates verified via `native_decide` leaf checks + full end-to-end all-`N` theorem `drs_bound_interval_2_3_to_7_9` across `λ ∈ [2/3, 7/9]`, `0 < γL ≤ 2√2 - 1`, and all real Hilbert spaces `H`. |
-| [`DrsConjecture.lean`](./DrsConjecture.lean) | Root library importing all 11 verified modules. |
-| [`DrsConjecture/CheckAxioms.lean`](./DrsConjecture/CheckAxioms.lean) | Axiom audit checking all 19 exported theorems via `#print axioms`. |
+| [PotentialCertificate.lean](./DrsConjecture/PotentialCertificate.lean) and [PotentialChain.lean](./DrsConjecture/PotentialChain.lean) | Bivariate polynomial replay, PSD soundness and induction over finite bridges and infinite descents. The interval modules for bundles 03 through 08 instantiate these results. |
+| [SmallRelaxation.lean](./DrsConjecture/SmallRelaxation.lean) | The small-relaxation proof joins the endpoint mesh, two triangular-budget bands, finite prefixes and Bernstein star startups. |
+| [LargeRelaxation.lean](./DrsConjecture/LargeRelaxation.lean) | Six closed intervals cover one third through the golden ratio. |
+| [Rppa.lean](./DrsConjecture/Rppa.lean) | Embeds a relaxed proximal-point orbit into DRS with the smooth summand equal to zero. |
+| [CheckAxioms.lean](./DrsConjecture/CheckAxioms.lean) | Reports the transitive axioms of the analytic estimates, certificate engines, interval theorems and public statements. |
 
----
-
-## Architecture: Lean 4 Formalization + Pure Stdlib Exact Replay
-
-- **In Lean 4 (`./`)**: Every dimension-free functional/operator setup, gauge reduction, Gram/Bernstein/Positivstellensatz soundness theorem, $`N = 1`$ theorem, $`N = 2`$ golden-ratio corner theorem, 1D global tightness & 2D sharpness theorems, all three universal algebraic infinite-tail descent + induction theorems, the pure-kernel integer Bareiss/Bernstein certificate replay engine, and complete all $`N`$ interval proofs covering $`\lambda \in [\frac{1}{3}, \frac{7}{9}]`$ are **formally verified in Lean 4**.
-- **In Python Stdlib (`../tiny_kernel.py` and `../verify_all.py`)**: All finite-horizon matrix certificates and numerical/grid envelope bounds across the full parameter rectangle $`(0, 2\sqrt{2}-1] \times (0, \frac{1+\sqrt{5}}{2}]`$ (all 275 JSON certificate bundles in `../certificates/`, including all 159 rational `LDL^T` corner bridges in `07`/`08`, plus the 33 Bernstein star-startup matrices and `(0, 1/3]` prefix/envelope checks) are verified in **exact unbounded-precision rational arithmetic (`fractions.Fraction`) and exact `MVPoly` polynomial arithmetic** with zero floating-point tolerances and zero external dependencies.
-
----
+The mathematical soundness proofs use the standard Lean axioms. Concrete
+integer and rational checks use `native_decide`. Their conclusions carry
+Lean's compiler-trust axioms through the final assembly. The independent
+Python verifiers reconstruct the certificate identities and bounds over exact
+integers and rationals. [Development and reproduction notes](./PROGRESS.md)
 
 ## Reproducing the Build & Axiom Audit
 
@@ -64,34 +65,6 @@ lake build DrsConjecture
 lake env lean DrsConjecture/CheckAxioms.lean
 ```
 
-### Observed Axiom Audit Output (`lake env lean DrsConjecture/CheckAxioms.lean`)
-
-```text
-'DrsConjecture.drs_one_step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.drs_two_step_golden_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.drs_global_sharpness' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.gramQuadF_nonneg_of_ldlt' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.gramQuad_bernstein_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.gramQuad_positivstellensatz_deg0_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.gramQuad_positivstellensatz_deg2_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.three_point_terminal_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.scaled_tail_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.shifted_tail_descent_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.shifted_tail_descent_small' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.tail_induction_V' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.tail_induction_W' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.gramQuad_nonneg_of_bareissPsdCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.fixedCert_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.correctedCert_sound_V' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.correctedCert_sound_W' depends on axioms: [propext, Classical.choice, Quot.sound]
-'DrsConjecture.drs_bound_interval_1_3_to_2_3' depends on axioms: [propext,
- Classical.choice,
- Lean.ofReduceBool,
- Lean.trustCompiler,
- Quot.sound]
-'DrsConjecture.drs_bound_interval_2_3_to_7_9' depends on axioms: [propext,
- Classical.choice,
- Lean.ofReduceBool,
- Lean.trustCompiler,
- Quot.sound]
-```
+For a cold build on a memory-limited machine, run `python tools/build_shards.py`
+before the library build. It builds the same Lake targets in dependency order
+with at most two independent local modules per batch.
