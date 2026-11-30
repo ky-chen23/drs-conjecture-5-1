@@ -145,10 +145,11 @@ drs-conjecture-5-1/
 
 - **Exactness (Zero Solver / Zero Float Trust)**: Numerical SDP solvers were used exclusively during heuristic discovery to suggest candidate Lyapunov templates and sparse multiplier patterns. The final repository neither imports nor depends on any numerical solver or floating-point tolerance; every proof step is verified algebraically over $`\mathbb{Q}`$ (and $`\mathbb{Q}(\sqrt{2}), \mathbb{Q}(\sqrt{5})`$ at the irrational endpoints) via deterministic pure-stdlib exact arithmetic and Lean 4.
 - **Authorship & AI-Assistance Disclosure**: In line with emerging mathematical community standards (including the *Leiden Declaration on Artificial Intelligence and Mathematics*), the human author retains sole authorship and full responsibility for the mathematical statements, literature alignment, verification architecture, and correctness of this work. Generative AI tools were used as research and engineering assistants for proof exploration, Lyapunov ansatz iteration, rational rounding scripts, documentation drafting, and Lean 4 formalization engineering. **No step of the proof relies on trusting unverified AI reasoning**: correctness is independently checkable from scratch by running `tiny_kernel.py`, `verify_all.py`, and `lake build DrsConjecture`.
+- **Concurrent Independent Work**: An independent resolution of Conjecture 5.1 was archived on Zenodo by YiFan Wang on `2026-11-28 17:10 UTC` ([`10.5281/zenodo.24632906`](https://doi.org/10.5281/zenodo.24632906), [GitHub](https://github.com/XiaTiaoQAQ/drs-last-shadow-bounds)), approximately one day before our initial `v1.0.0` Zenodo archive (`2026-11-29 17:41 UTC`). The two efforts are independent and complementary: Wang (2026) proves Conjecture 5.1 in finite dimensions via analytic arguments and 46 rational tensor Bernstein certificates and gives counterexamples (with Lean 4 files) to Conjectures 5.6 and 5.7, while this repository proves Conjecture 5.1 and its golden-ratio RPPA corollary over arbitrary real inner product spaces via a four-engine Lyapunov architecture, a single-file `LDL^T` micro-kernel, and a complete Lean 4 + Mathlib formalization (`v2.0.0`, `2026-11-30 00:17 UTC`). See [`proof/03_literature_and_scope.md`](./proof/03_literature_and_scope.md) for details.
 - **Citation & Archiving**: Machine-readable citation metadata is provided in [`CITATION.cff`](./CITATION.cff). Permanent Zenodo archival DOIs:
   - Concept DOI (always resolves to the latest release): [`10.5281/zenodo.24658664`](https://doi.org/10.5281/zenodo.24658664)
-  - `v2.0.0` (full Lean 4 + Mathlib proof): [`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
-  - `v1.0.0` (initial exact rational release + Lean core): [`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
+  - `v2.0.0` (full Lean 4 + Mathlib proof, `2026-11-30 00:17 UTC`): [`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
+  - `v1.0.0` (initial exact rational release + Lean core, `2026-11-29 17:41 UTC`): [`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
 
 ```bibtex
 @software{chen2026drs,
@@ -156,9 +157,9 @@ drs-conjecture-5-1/
   title        = {{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture 5.1}},
   year         = {2026},
   month        = nov,
-  version      = {v2.0.0},
+  version      = {v2.0.1},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24666339},
+  doi          = {10.5281/zenodo.24658664},
   url          = {https://doi.org/10.5281/zenodo.24658664}
 }
 ```

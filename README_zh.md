@@ -106,10 +106,11 @@ Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture
 
 - **零数值容差与零求解器信任**：数值 SDP 仅用于前期启发式搜索候选势函数模板与稀疏乘子结构；最终仓库不依赖任何数值求解器或浮点容差，每一步数学证明均在 $`\mathbb{Q}`$（及两处无理端点处的 $`\mathbb{Q}(\sqrt{2}), \mathbb{Q}(\sqrt{5})`$）上由确定性纯标准库精确算术与 Lean 4 核验。
 - **署名责任与 AI 协作透明声明**：遵循数学界新兴规范（包括《莱顿人工智能与数学宣言》），**人类作者承担唯一署名与全部学术责任**。本项目在证明探索、Lyapunov 模板迭代、有理化脚本、文档起草与 Lean 4 形式化工程中借助了生成式 AI 工具作为研究与编程助手；但**证明的任何一步均不依赖对 AI 推理的信任**——任何人均可独立运行 `tiny_kernel.py`、`verify_all.py` 与 `lake build DrsConjecture` 从零复核全部结果。
+- **同期独立工作说明**：YiFan Wang 于 `2026-11-28 17:10 UTC` 在 Zenodo 独立归档了 Conjecture 5.1 的计算机辅助证明（[`10.5281/zenodo.24632906`](https://doi.org/10.5281/zenodo.24632906)，[GitHub](https://github.com/XiaTiaoQAQ/drs-last-shadow-bounds)），较本仓库 `v1.0.0` 归档（`2026-11-29 17:41 UTC`）早约一天。两项工作独立完成、方法与侧重点互补：Wang (2026) 在有限维下通过解析与 46 份有理张量 Bernstein 证书证明了 Conjecture 5.1，并给出 Conjecture 5.6/5.7 的反例及对应 Lean 4 验证；本仓库则通过四引擎 Lyapunov 体系、单文件 `LDL^T` 微内核以及任意实内积空间上的完整 Lean 4 + Mathlib 形式化证明了 Conjecture 5.1 与黄金分割 RPPA 推论（`v2.0.0`，`2026-11-30 00:17 UTC`）。详见 [`proof/03_literature_and_scope.md`](./proof/03_literature_and_scope.md)。
 - **引用与永久归档**：标准引用元数据见 [`CITATION.cff`](./CITATION.cff)，Zenodo 永久归档 DOI 如下：
   - 概念 DOI（永久指向最新版本）：[`10.5281/zenodo.24658664`](https://doi.org/10.5281/zenodo.24658664)
-  - `v2.0.0`（完整 Lean 4 + Mathlib 全域形式化版）：[`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
-  - `v1.0.0`（首发精确有理证明 + Lean 核心版）：[`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
+  - `v2.0.0`（完整 Lean 4 + Mathlib 全域形式化版，`2026-11-30 00:17 UTC`）：[`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
+  - `v1.0.0`（首发精确有理证明 + Lean 核心版，`2026-11-29 17:41 UTC`）：[`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
 
 ```bibtex
 @software{chen2026drs,
@@ -117,9 +118,9 @@ Lean 与 Mathlib v4.28.0 已编通两个顶层定理。`DrsConjecture.conjecture
   title        = {{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture 5.1}},
   year         = {2026},
   month        = nov,
-  version      = {v2.0.0},
+  version      = {v2.0.1},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24666339},
+  doi          = {10.5281/zenodo.24658664},
   url          = {https://doi.org/10.5281/zenodo.24658664}
 }
 ```
