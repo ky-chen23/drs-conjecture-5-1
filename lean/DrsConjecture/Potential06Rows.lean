@@ -1,7 +1,0 @@
-import DrsConjecture.Certs.Potential06.Startup6Rows
-import DrsConjecture.Certs.Potential06.Startup7Rows
-import DrsConjecture.Certs.Potential06.Startup8Rows
-import DrsConjecture.Certs.Potential06.Descent6Rows
-import DrsConjecture.Certs.Potential06.Descent7Rows
-import DrsConjecture.Certs.Potential06.Descent8Rows
-import DrsConjecture.Certs.Potential06.TerminalRows

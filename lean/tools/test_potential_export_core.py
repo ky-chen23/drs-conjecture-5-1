@@ -1,19 +1,20 @@
 """Regression checks that corrupt proof-certificate data is rejected."""
 from copy import deepcopy
-from fractions import Fraction as Q
 import json
 import unittest
 
 from potential_export_core import REPO_ROOT, bareiss_psd_check, export_link, check_integer_link
-from export_05_potential import replay_tables, check_replay_tables
+from potential_tables import replay_tables, check_replay_tables
 from verifier.rational_core import VerificationError
+from verifier import overrelaxed_and_corner as over
 
 
 class IntegerCertificateChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        certs = json.loads((REPO_ROOT/'certificates'/'05_interval_1_to_6_5.json').read_text())
-        cls.data = export_link(Q(11,6),Q(1),Q(6,5),1,'terminal',certs['terminal-1'])
+        certs = json.loads((REPO_ROOT/'certificates'/over.BUNDLE).read_text())
+        cls.data = export_link(over.RHO, over.LOW, over.HIGH, 1, 'terminal', certs['terminal'],
+                               include_g_minimum=True, potential=(over.potential_coefficients(), over.FVAL_ZERO))
 
     def test_psd_with_nonleading_pivot_and_kernel(self):
         self.assertTrue(bareiss_psd_check(3,[0,0,0,0,4,2,0,2,1]))

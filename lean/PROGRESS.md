@@ -1,85 +1,100 @@
-# Full-domain Lean development
+# Lean module inventory and verification record
 
-The development branch starts from v1.0.0. Bundles 05 and 06 prove the
-all-horizon bounds on [1, 6/5] and [6/5, 7/5].
+The library entry and its transitive imports contain 75 modules. The separate audit adds the 76th file. Source size is 1,004,292 bytes. With Mathlib cached, a cold build of the three-interval proof library took 866.233 s and peaked at 4.479 GiB of process-tree RSS. After adding the variational bridge and counterexamples, the incremental warning-as-error build took 36.962 s and the separate axiom audit took 59.136 s. [Build commands](README.md)
 
-## Bundle 05
+## Axiom boundary
 
-The finite prefix covers one-based horizons 1 through 5. The startup certificate
-bounds the potential at horizon 6. A local descent certificate applies to every
-shifted orbit thereafter, and the terminal certificate bounds the objective.
-The public theorem combines these four facts in an arbitrary real inner product
-space and transfers the resulting inequality back to the original orbit.
+The kernel-only checks permit `propext`, `Classical.choice` and `Quot.sound`. These cover the interpolation and certificate-engine soundness lemmas, the global two-step theorem, analytic star startup, core variational bridges and the three orbit theorems `drs_global_sharpness`, `drs_stepsize_threshold_sharp` and `drs_relaxation_threshold_sharp`. The 15 matrix certificates and the two prefix signs for R_B and R_D use `native_decide`. `SmallPrefixRows.bound`, the relevant interval bounds, `conjecture_5_1`, `rppa_golden_ratio_bound` and `conjecture_5_1_of_mathlib` inherit reflection; their whitelist additionally permits `Lean.ofReduceBool` and `Lean.trustCompiler`. [Executable audit](DrsConjecture/CheckAxioms.lean)
 
-The integer replay, PSD, interpolation and target-table checkers have separate
-soundness proofs. Their concrete checks use `native_decide`. The target checker
-compares exact bivariate rational coefficients and checks that projection
-discards only zero entries. Local startup, descent, terminal and the public
-all-horizon theorem have compiled.
+## Source inventory
 
-## Reproduction
+### Library root (1)
 
-From the repository root, run the following commands to regenerate the bundle.
+- [DrsConjecture.lean](DrsConjecture.lean)
 
-```text
-python -B lean/tools/export_05.py
-python -B lean/tools/export_05_potential.py
-python -B lean/tools/export_05_rows.py
-```
+### DrsConjecture (50)
 
-From the `lean` directory, build the interval with
-`lake build DrsConjecture.Certs.Interval_1_to_6_5`.
-The final repository audit uses `lake build DrsConjecture` and
-`lake env lean DrsConjecture/CheckAxioms.lean`.
+- [Basic.lean](DrsConjecture/Basic.lean)
+- [BernsteinBox.lean](DrsConjecture/BernsteinBox.lean)
+- [CertEngine.lean](DrsConjecture/CertEngine.lean)
+- [CheckAxioms.lean](DrsConjecture/CheckAxioms.lean)
+- [GramKernel.lean](DrsConjecture/GramKernel.lean)
+- [IntArray.lean](DrsConjecture/IntArray.lean)
+- [IntLdlt.lean](DrsConjecture/IntLdlt.lean)
+- [LargeRelaxation.lean](DrsConjecture/LargeRelaxation.lean)
+- [MainTheorem.lean](DrsConjecture/MainTheorem.lean)
+- [MathlibBridge.lean](DrsConjecture/MathlibBridge.lean)
+- [Normalization.lean](DrsConjecture/Normalization.lean)
+- [OneStep.lean](DrsConjecture/OneStep.lean)
+- [PotentialAtoms.lean](DrsConjecture/PotentialAtoms.lean)
+- [PotentialCertificate.lean](DrsConjecture/PotentialCertificate.lean)
+- [PotentialChain.lean](DrsConjecture/PotentialChain.lean)
+- [PotentialEngine.lean](DrsConjecture/PotentialEngine.lean)
+- [PotentialLocalRows.lean](DrsConjecture/PotentialLocalRows.lean)
+- [PotentialPoly.lean](DrsConjecture/PotentialPoly.lean)
+- [PotentialPolyTarget.lean](DrsConjecture/PotentialPolyTarget.lean)
+- [PotentialProjection.lean](DrsConjecture/PotentialProjection.lean)
+- [PotentialPsd.lean](DrsConjecture/PotentialPsd.lean)
+- [PotentialRationalRows.lean](DrsConjecture/PotentialRationalRows.lean)
+- [PotentialRows.lean](DrsConjecture/PotentialRows.lean)
+- [PotentialTarget.lean](DrsConjecture/PotentialTarget.lean)
+- [PotentialTargetCheck.lean](DrsConjecture/PotentialTargetCheck.lean)
+- [PotentialTrajectory.lean](DrsConjecture/PotentialTrajectory.lean)
+- [Rppa.lean](DrsConjecture/Rppa.lean)
+- [Sharpness.lean](DrsConjecture/Sharpness.lean)
+- [SmallPrefixPolynomials.lean](DrsConjecture/SmallPrefixPolynomials.lean)
+- [SmallPrefixRows.lean](DrsConjecture/SmallPrefixRows.lean)
+- [SmallRelaxation.lean](DrsConjecture/SmallRelaxation.lean)
+- [SmallRelaxationBudget.lean](DrsConjecture/SmallRelaxationBudget.lean)
+- [SmallRelaxationEnergy.lean](DrsConjecture/SmallRelaxationEnergy.lean)
+- [SmallRelaxationSchur.lean](DrsConjecture/SmallRelaxationSchur.lean)
+- [SmallRelaxationSummation.lean](DrsConjecture/SmallRelaxationSummation.lean)
+- [SmallStarAnalytic.lean](DrsConjecture/SmallStarAnalytic.lean)
+- [SmallStarPolynomials.lean](DrsConjecture/SmallStarPolynomials.lean)
+- [StarEnergy.lean](DrsConjecture/StarEnergy.lean)
+- [StarGeometry.lean](DrsConjecture/StarGeometry.lean)
+- [StarInterpolation.lean](DrsConjecture/StarInterpolation.lean)
+- [StarMoments.lean](DrsConjecture/StarMoments.lean)
+- [StarParameters.lean](DrsConjecture/StarParameters.lean)
+- [StarRows.lean](DrsConjecture/StarRows.lean)
+- [StarSchur.lean](DrsConjecture/StarSchur.lean)
+- [TailDeterminant.lean](DrsConjecture/TailDeterminant.lean)
+- [TriangularRows.lean](DrsConjecture/TriangularRows.lean)
+- [TwoStep.lean](DrsConjecture/TwoStep.lean)
+- [TwoStepBlocks.lean](DrsConjecture/TwoStepBlocks.lean)
+- [UnifiedPotential.lean](DrsConjecture/UnifiedPotential.lean)
+- [WeightedRows.lean](DrsConjecture/WeightedRows.lean)
 
-## Bundle 06
+### DrsConjecture/Certs/Interval_1_3_to_1 (12)
 
-The three delay thresholds use startup certificates at horizons 6, 7 and 8.
-The terminal inequality also covers the isolated horizons preceding each
-applicable descent. The public theorem is `drs_bound_interval_6_5_to_7_5`.
-Regenerate the finite certificates and seven potential links by running
-`export_06.py`, `export_06_potential.py`, `export_06_rows.py` and
-`export_06_targets.py` under `lean/tools` in that order.
+- [Coefficients.lean](DrsConjecture/Certs/Interval_1_3_to_1/Coefficients.lean)
+- [Descent.lean](DrsConjecture/Certs/Interval_1_3_to_1/Descent.lean)
+- [DescentData.lean](DrsConjecture/Certs/Interval_1_3_to_1/DescentData.lean)
+- [N3.lean](DrsConjecture/Certs/Interval_1_3_to_1/N3.lean)
+- [N4.lean](DrsConjecture/Certs/Interval_1_3_to_1/N4.lean)
+- [N5.lean](DrsConjecture/Certs/Interval_1_3_to_1/N5.lean)
+- [N6.lean](DrsConjecture/Certs/Interval_1_3_to_1/N6.lean)
+- [N7.lean](DrsConjecture/Certs/Interval_1_3_to_1/N7.lean)
+- [Startup.lean](DrsConjecture/Certs/Interval_1_3_to_1/Startup.lean)
+- [StartupData.lean](DrsConjecture/Certs/Interval_1_3_to_1/StartupData.lean)
+- [Terminal.lean](DrsConjecture/Certs/Interval_1_3_to_1/Terminal.lean)
+- [TerminalData.lean](DrsConjecture/Certs/Interval_1_3_to_1/TerminalData.lean)
 
-## Bundles 03 and 04
+### DrsConjecture/Certs (2)
 
-The theorem `drs_bound_interval_7_9_to_1` combines finite-horizon
-certificates with two parameter cells. The potential redistributes function
-values and includes a squared-gradient correction at the bridge.
+- [Interval_1_3_to_1.lean](DrsConjecture/Certs/Interval_1_3_to_1.lean)
+- [Interval_1_to_phi.lean](DrsConjecture/Certs/Interval_1_to_phi.lean)
 
-## Bundles 07 and 08
+### DrsConjecture/Certs/Interval_1_to_phi (11)
 
-Thirteen finite-horizon certificates cover the early iterates together
-with the analytic two-step bound at the golden ratio. Four subcells each
-use a startup and 35 consecutive bridges. A common chain of 19 more
-bridges joins them to the common descent and terminal estimates.
-Each bridge module carries the integer tables and their local semantic
-proof. Each subcell's `Chain.lean` applies the local results to shifted orbits.
-
-From the repository root, run these generators in order:
-
-```text
-python -B lean/tools/export_remaining_finite.py
-python -B lean/tools/export_07_08_potential.py
-python -B lean/tools/export_later_rows.py 07 08
-python -B lean/tools/export_later_targets.py 07 08
-python -B lean/tools/export_golden_glue.py
-```
-
-## Small relaxation
-
-The endpoint cover uses 440 time intervals over a mesh of 1,456 rational
-points, with an analytic continuation beyond time 128. The two middle
-bands use 5,548 and 1,512 triangular-budget cells. The star band uses
-2,978 finite prefix cells and 100 Bernstein control matrices: three per
-interval at horizons 10 through 42, and one at horizon 9 for λ = 1/3.
-
-`SmallRelaxationEnergy` retains both nonnegative interpolation slacks in
-the local energy identity. `SmallRelaxationTaper` clips the cutoff to
-`min(τ, 2+2T)`, proving that the short-time loss is at most 1/25.
-The endpoint and first middle band have enough budget margin for the
-resulting factor 25/24.
-
-Regenerate the two sets of small-relaxation leaves with
-`python -B lean/tools/export_small_numerics.py` and
-`python -B lean/tools/export_star_startup.py`.
+- [Coefficients.lean](DrsConjecture/Certs/Interval_1_to_phi/Coefficients.lean)
+- [Descent.lean](DrsConjecture/Certs/Interval_1_to_phi/Descent.lean)
+- [DescentData.lean](DrsConjecture/Certs/Interval_1_to_phi/DescentData.lean)
+- [N3.lean](DrsConjecture/Certs/Interval_1_to_phi/N3.lean)
+- [N4.lean](DrsConjecture/Certs/Interval_1_to_phi/N4.lean)
+- [N5.lean](DrsConjecture/Certs/Interval_1_to_phi/N5.lean)
+- [N6.lean](DrsConjecture/Certs/Interval_1_to_phi/N6.lean)
+- [Startup.lean](DrsConjecture/Certs/Interval_1_to_phi/Startup.lean)
+- [StartupData.lean](DrsConjecture/Certs/Interval_1_to_phi/StartupData.lean)
+- [Terminal.lean](DrsConjecture/Certs/Interval_1_to_phi/Terminal.lean)
+- [TerminalData.lean](DrsConjecture/Certs/Interval_1_to_phi/TerminalData.lean)

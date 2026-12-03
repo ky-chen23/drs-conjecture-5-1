@@ -85,38 +85,4 @@ theorem realize_objective (n idx : ℕ) (k l : Poly) (t s : ℝ) :
   simp [objective, Target.realize, potentialObjectiveTarget, potentialLocalState,
     eval_add, eval_mul, eval_sub, eval_const]
 
-/-- The seven terms use the same ordering as `potentialFeatureMatrix`. -/
-def overEnergy (n idx : ℕ) (lo dl : ℚ) (k : Poly) (delta : ℚ) : Target (3*n+2) (3*n+1) where
-  fn j := const 2 ⊠ k ⊠ relaxation lo dl ⊠ const (hCoord n idx j)
-  gram i j :=
-    let l := relaxation lo dl
-    let kl := k ⊠ l
-    let w := wCoord n lo dl (idx+1)
-    let d := dCoord n idx
-    let b := bCoord n idx
-    let v := vCoord n idx
-    w i ⊠ w j ⊞ kl ⊠ (kl ⊞ const 2 ⊠ (const 1 ⊟ l)) ⊠ const (d i * d j)
-      ⊞ const (-1/2) ⊠ (w i ⊠ const (b j) ⊞ w j ⊠ const (b i))
-      ⊞ const (-1/8) ⊠ (w i ⊠ const (v j) ⊞ w j ⊠ const (v i))
-      ⊞ (const (7/8) ⊞ kl ⊠ const (1/2)) ⊠ const (d i*b j + d j*b i)
-      ⊞ (const (-23/8) ⊞ k ⊠ const (3/2)) ⊠ const (d i*v j + d j*v i)
-      ⊞ (const 2 ⊟ k ⊠ const (3/8)) ⊠ const (b i*b j)
-      ⊞ (const (-15/8) ⊞ k ⊠ const (3/8)) ⊠ const (b i*v j + b j*v i)
-      ⊞ const (17/4) ⊠ const (v i*v j)
-      ⊞ const (delta * ((b i-v i)*(b j-v j)))
-
-theorem realize_overEnergy (n idx : ℕ) (lo dl : ℚ) (k : Poly) (delta : ℚ) (t s : ℝ) :
-    (overEnergy n idx lo dl k delta).realize t s =
-      potentialEnergyTarget (potentialLocalState n ((lo:ℝ)+s*dl) idx) overCoefficients
-        (fun _ _ _ => 0) (eval k t s) ((lo:ℝ)+s*dl) delta := by
-  unfold Target.realize potentialEnergyTarget
-  congr 1
-  · funext j
-    simp [overEnergy, potentialTargetFunction, potentialLocalState, eval_mul, eval_const]
-  · funext i j
-    simp [overEnergy, potentialTargetMatrix, potentialCorrectionMatrix, potentialLocalState,
-      potentialFeatureMatrix, overCoefficients, Fin.sum_univ_succ, eval_add, eval_mul,
-      eval_sub, eval_const]
-    ring
-
 end DrsConjecture.PotentialPoly

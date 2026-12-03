@@ -164,48 +164,6 @@ def p_bernstein_interval(p: list[Q], lo: Q, hi: Q, deg: int | None = None) -> li
 
 
 # ---------------------------------------------------------------------------
-# Univariate rational functions num(x) / den(x) over Q
-# ---------------------------------------------------------------------------
-
-def rf_make(num: list[Q], den: list[Q] | None = None) -> tuple[list[Q], list[Q]]:
-    if den is None:
-        return p_trim(num), [Q(1)]
-    n = p_trim(num)
-    d = p_trim(den)
-    require(bool(d), "Rational function division by zero")
-    if not n:
-        return [], [Q(1)]
-    g = p_gcd(n, d)
-    n = p_exact_div(n, g)
-    d = p_exact_div(d, g)
-    lc = d[-1]
-    n = p_scale(Q(1) / lc, n)
-    d = p_scale(Q(1) / lc, d)
-    return n, d
-
-
-def rf_add(a: tuple[list[Q], list[Q]], b: tuple[list[Q], list[Q]]) -> tuple[list[Q], list[Q]]:
-    return rf_make(p_add(p_mul(a[0], b[1]), p_mul(b[0], a[1])), p_mul(a[1], b[1]))
-
-
-def rf_sub(a: tuple[list[Q], list[Q]], b: tuple[list[Q], list[Q]]) -> tuple[list[Q], list[Q]]:
-    return rf_make(p_sub(p_mul(a[0], b[1]), p_mul(b[0], a[1])), p_mul(a[1], b[1]))
-
-
-def rf_mul(a: tuple[list[Q], list[Q]], b: tuple[list[Q], list[Q]]) -> tuple[list[Q], list[Q]]:
-    return rf_make(p_mul(a[0], b[0]), p_mul(a[1], b[1]))
-
-
-def rf_div(a: tuple[list[Q], list[Q]], b: tuple[list[Q], list[Q]]) -> tuple[list[Q], list[Q]]:
-    require(bool(b[0]), "Rational function division by zero numerator")
-    return rf_make(p_mul(a[0], b[1]), p_mul(a[1], b[0]))
-
-
-def rf_neg(a: tuple[list[Q], list[Q]]) -> tuple[list[Q], list[Q]]:
-    return p_scale(Q(-1), a[0]), a[1]
-
-
-# ---------------------------------------------------------------------------
 # Exact field Q(sqrt(2)): a + b * sqrt(2)
 # ---------------------------------------------------------------------------
 

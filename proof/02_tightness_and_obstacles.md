@@ -3,9 +3,9 @@
 This document records the exact algebraic constructions establishing two facts:
 
 1. **Optimality of every quantitative feature of Theorem 1.1** (the constant $`\frac{1}{4\gamma[1+(N-1)\lambda]}`$, the stepsize threshold $`r_* = 2\sqrt{2}-1`$, the relaxation threshold $`\varphi = \frac{1+\sqrt{5}}{2}`$, and the fixed-point initial distance $`\Vert w_1 - s - \gamma\nabla f(s)\Vert^2`$);
-2. **Necessity of the multi-regime proof architecture** (non-monotonicity of $`F(y_k)`$, failure of conjugate-ADMM domination, early-step non-descent, Huber/$`\ell_1`$ kink-entry drift forcing function-value redistribution near $`\lambda = 1`$, and the 6th-iterate linear Huber startup cap forcing cell splitting near $`\lambda = \varphi`$).
+2. **Obstructions for specific proof strategies**, including non-monotonicity of $`F(y_k)`$, failure of conjugate-ADMM domination, kink-entry drift near $`\lambda=1`$, and normal reversal at constant smooth gradient.
 
-All algebraic identities and concrete counterexamples below are verified automatically in [`verifier/bernstein_core.py`](../verifier/bernstein_core.py), [`verifier/underrelaxed_mid_and_gap.py`](../verifier/underrelaxed_mid_and_gap.py), [`verifier/overrelaxed_and_corner.py`](../verifier/overrelaxed_and_corner.py), and [`verifier/concrete_orbits.py`](../verifier/concrete_orbits.py).
+The concrete replay checks equality fixtures, kink trajectories, planar gains and objective counterexamples. The formal proof constructs full orbits for equality and both threshold violations. [Concrete checks](../verifier/concrete_orbits.py) · [Formal sharpness](../lean/DrsConjecture/Sharpness.lean)
 
 ---
 
@@ -41,25 +41,74 @@ Specifically, on $`\mathbb{R}^2`$, let $`f(z_1, z_2) = \frac{L}{2}z_1^2`$ and $`
 \sup_{w_1 \neq 0} \frac{4\gamma\big[F(y_1) - F(0)\big]}{\|w_1\|^2} = 2 r q\big(1 - q + q t^2\big).
 ```
 
-Maximizing concave-quadratically over $`q \in (0, 1)`$ yields the unique maximizer $`q^\star = \frac{(1 + r)^2}{8r}`$ (interior to $`(0, 1)`$ for $`2\sqrt{2}-1 < r < 3 + 2\sqrt{2}`$) with exact value
-
-```math
-2 r q^\star\big(1 - q^\star + q^\star t^2\big) = \frac{(1 + r)^2}{8}.
-```
-
-Whenever $`r = \gamma L > 2\sqrt{2} - 1`$, we have $`(1 + r)^2 > 8`$, so $`\frac{(1 + r)^2}{8} > 1`$, strictly violating Theorem 1.1 already at $`N = 1`$ for **every** $`\lambda > 0`$.
+For $`2\sqrt{2}-1<r<2`$, choose $`q^\star=(1+r)^2/(8r)\in(0,1)`$. The ratio is $`(1+r)^2/8>1`$. For $`r\ge 2`$, take $`q=1/2`$. The ratio becomes $`r(1+t^2)/2>1`$ because $`t\ne 0`$. These admissible choices give a one-step violation for every $`r>2\sqrt{2}-1`$ and every $`\lambda>0`$.
 
 ---
 
 ## 3. Exact Over-Relaxation Threshold $`\lambda = \frac{1 + \sqrt{5}}{2}`$
 
-In the $`N = 2`$ decomposition (`verify_two_step_golden_corner`), the $`2 \times 2`$ nonsmooth proximal block has exact eigenvalue factor
+In the over-relaxed branch of the [global two-step identity](10_two_step_bound.md), the explicit square has coefficient
 
 ```math
 \kappa_{\text{prox}}(\lambda) = \frac{4\lambda(1 + \lambda)(1 + \lambda - \lambda^2)}{(1 + 2\lambda)^2},
 ```
 
 which changes sign precisely at $`\lambda = \varphi = \frac{1 + \sqrt{5}}{2}`$. For an explicit counterexample at every $`\lambda>\varphi`$, take $`\gamma=w_1=1`$, $`f=0`$, $`b=(\lambda-1)/2`$, and $`g(z)=\max\{z,-bz\}`$. Since $`1\in\partial g(0)=[-b,1]`$, the first proximal point is $`y_1=0`$. The relaxed update gives $`w_2=1-\lambda=-2b`$, so $`y_2=-b`$ and $`g(y_2)=b^2`$. This exceeds $`1/[4(1+\lambda)]`$ because $`(\lambda-1)^2(1+\lambda)-1=\lambda(\lambda^2-\lambda-1)>0`$.
+
+### A two-step proof for relaxed PPA
+
+For $`f=0`$, the proximal block above gives a short proof for the entire two-step range. Translate the minimizer to zero and write $`h_i=\gamma(g(y_i)-g(0))`$, $`w=w_1`$, $`u=w-y_1`$, and $`v=w_2-y_2`$. Then $`y_1=w-u`$ and $`y_2=w-\lambda u-v`$. The subgradient inequalities at the two proximal points give
+
+```math
+h_1\le\langle u,y_1\rangle,\qquad
+h_2\le\langle v,y_2\rangle,\qquad
+h_2-h_1\le\langle v,y_2-y_1\rangle .
+```
+
+Set $`p=4\lambda(1+\lambda)/(1+2\lambda)`$ and $`q=4(1+\lambda)-p`$. Weighting the three inequalities by $`p,q,p`$ and completing the square gives
+
+```math
+\|w\|^2-4(1+\lambda)h_2
+\ \ge\ \left\|w-\tfrac12(pu+qv)\right\|^2
+ +\frac{4\lambda(1+\lambda)(1+\lambda-\lambda^2)}{(1+2\lambda)^2}\|u-v\|^2 .
+```
+
+Both weights are positive for $`\lambda>0`$. The coefficient of $`\|u-v\|^2`$ is nonnegative through $`\lambda=\varphi`$, proving the sharp two-step bound, including equality of the parameter with the endpoint.
+
+### A three-step proof for relaxed PPA
+
+Keep the same normalization and let $`u_i=w_i-y_i`$, so $`y_i=w-\lambda\sum_{j<i}u_j-u_i`$. Set
+
+```math
+S=4(1+2\lambda),\qquad b_0=0,\quad b_1=\frac{S\lambda}{1+4\lambda},\quad
+b_2=\frac{2S\lambda}{1+3\lambda},\quad b_3=S,\qquad p_i=b_i-b_{i-1}.
+```
+
+For $`\lambda>0`$ the $`b_i`$ are strictly increasing. Multiply each inequality $`h_i\le\langle u_i,y_i\rangle`$ by $`p_i`$, and each adjacent inequality $`h_{i+1}-h_i\le\langle u_{i+1},y_{i+1}-y_i\rangle`$ by $`b_i`$ for $`i=1,2`$. The left sides sum to $`Sh_3`$. Substituting the three proximal points and completing the square gives
+
+```math
+\|w\|^2-Sh_3 \;\ge\;
+\left\|w-\tfrac12\sum_{i=1}^3p_i u_i\right\|^2
++S\lambda\left(M_{11}\|X\|^2+2M_{12}\langle X,Z\rangle+M_{22}\|Z\|^2\right),
+```
+
+where $`X=(u_1-u_2)/(1+4\lambda)`$, $`Z=(u_2-u_3)/(1+3\lambda)`$, and
+
+```math
+M(\lambda)=
+\begin{pmatrix}
+1+3\lambda-2\lambda^2 & (1+\lambda)/2\\
+(1+\lambda)/2 & 2(1+2\lambda-\lambda^2)
+\end{pmatrix}.
+```
+
+At zero the first diagonal entry is $`1`$ and the determinant is $`7/4`$. At $`\varphi`$ they are $`\varphi-1`$ and $`3(2-\varphi)/4`$, both positive. For $`t=\lambda/\varphi\in[0,1]`$ the exact identity
+
+```math
+M(t\varphi)=(1-t)M(0)+tM(\varphi)+2t(1-t)\varphi^2 I
+```
+
+proves positive definiteness throughout the interval. This gives the sharp bound $`g(y_3)-g(0)\le\|w\|^2/[4\gamma(1+2\lambda)]`$, with equality attained by the orbit in Section 1. The three-step residual matrix is still positive definite at $`\varphi`$, so by continuity this fixed-horizon certificate also works on some interval above $`\varphi`$. The two-step counterexample already rules out that extension for a bound required at every horizon.
 
 ---
 
@@ -112,9 +161,9 @@ F(y_2^{\text{DRS}}) - F(v_2) = \frac{1}{9} > 0.
 
 ---
 
-## 6. Why Two Distinct Potential Families and Split Bridges Are Required
+## 6. How Orbit Examples Constrain the Potential
 
-### 6.1 Kink-Entry Drift and Linear-Orbit Compatibility on $`[7/9, 1]`$
+### 6.1 Kink-Entry Drift and Linear-Orbit Compatibility
 
 Consider a 1D Huber + $`\ell_1`$ problem ($`\gamma = 1`$, $`f(z) = c|z| - \frac{c^2}{2r}`$ for $`|z| \ge c/r`$, $`g(z) = \tau|z|`$ with $`\tau = d - c > 0`$) along an orbit that sits in the linear smooth regime at steps $`x_k = (1 + \lambda)d`$, $`x_{k+1} = d`$, $`y_k = \lambda d > c/r`$, and hits the nonsmooth kink $`y_{k+1} = 0`$ while $`x_{k+2} = (1 - \lambda)d`$ remains in the linear branch (which requires $`\lambda < 1`$, so $`1 - \lambda > 0`$). For any candidate potential of the form
 
@@ -124,22 +173,16 @@ Consider a 1D Huber + $`\ell_1`$ problem ($`\gamma = 1`$, $`f(z) = c|z| - \frac{
  + 2(u + k v)\langle w_{k+1}, a_{k+1}\rangle + \dots
 ```
 
-with $`\alpha_x + \alpha_n + \alpha_y = \lambda`$, symbolic evaluation (`verify_huber_kink_and_startup_obstruction`) gives
+with $`\alpha_x + \alpha_n + \alpha_y = \lambda`$, symbolic evaluation gives
 
 ```math
 \mathcal{V}_{k+1} - \mathcal{V}_k = k\left(\frac{\alpha_y c^2}{r} - 2 v \lambda d c\right) + O(1).
 ```
 
-Simultaneously, along an unending linear orbit ($`y_k > c/r`$, $`y_{k+1} > c/r`$), eliminating $`O(k)`$ growth forces $`v = c_{01} = 0`$ (`verify_linear_orbit_compatibility`). With $`v = 0`$, descent $`\mathcal{V}_{k+1} \le \mathcal{V}_k`$ for large $`k`$ at kink entry forces $`\alpha_y \le 0`$; combined with positivity of function weights, **$`\alpha_y = 0`$ is forced throughout under-relaxation $`\lambda < 1`$**. Setting $`\alpha_y = 0`$, $`\alpha_n = \frac{1}{2}`$, $`\alpha_x = \lambda - \frac{1}{2}`$, and $`c_{21} = (\frac{1}{2} + p)\lambda`$ eliminates both $`O(k)`$ obstructions simultaneously, yielding the exact 2-parameter compatible potential $`U_k^{(p, q)}`$ that closes $`[7/9, 1]`$.
+Simultaneously, along an unending linear orbit ($`y_k > c/r`$, $`y_{k+1} > c/r`$), eliminating $`O(k)`$ growth forces $`v = c_{01} = 0`$. With $`v = 0`$, descent $`\mathcal{V}_{k+1} \le \mathcal{V}_k`$ for large $`k`$ at kink entry forces $`\alpha_y \le 0`$; combined with positivity of function weights, **$`\alpha_y = 0`$ is forced throughout under-relaxation $`\lambda < 1`$**. The unified potential chooses $`\alpha_n=5/16`$ and $`\alpha_x=\lambda-5/16`$. Its startup at step eight and its descent and terminal inequalities hold on $`[1/3,1]`$. [Potential and coefficients](11_underrelaxed_from_eight.md)
 
-### 6.2 Linear Huber Startup Cap on $`[7/5, \varphi]`$
+### 6.2 Normal reversal with a constant smooth gradient
 
-Conversely, in the over-relaxed corner $`\lambda \in [7/5, \varphi]`$ where $`1 - \lambda < 0`$ allows $`\alpha_y = \lambda`$ ($`U_k^{\text{over}}`$), uniform unaugmented descent $`U_k^{\text{over}} \ge U_{k+1}^{\text{over}}`$ holds across all $`[7/5, 81/50]`$ only for $`k \ge 64`$. Propagating a single unsplit gradient correction $`U_k^{\text{over}} + \delta_k\Vert a_k\Vert^2`$ backward from $`\delta_{64} = 0`$ to $`k = 6`$ across the full interval $`[7/5, 81/50]`$ requires $`\delta_6 \ge \frac{243}{8} = 30.375`$. Yet on a 1D Huber function ($`g \equiv 0`$, $`r = 9/5 < r_*`$, $`\lambda = 3/2`$, $`k = 6`$), exact evaluation (`verify_huber_kink_and_startup_obstruction`) gives the hard analytical ceiling
+A planar Huber function and projection onto a line keep the smooth gradient constant while the normal residual changes from $`e`$ to $`(1-\lambda)e`$. The resulting mixed term can make the earlier energy increase. Using $`x_{k+1}`$ as anchor and removing the $`\langle d_k,b_k\rangle`$ feature cancels this term. [Explicit orbit](05_overrelaxed_local_gain.md) · [Unified over-relaxed potential](07_unified_overrelaxation.md)
 
-```math
-\inf_{z \ge k\lambda + 1 + 1/r} \frac{R^2 - U_k^{\text{over}}}{\|a_k\|^2} = k\lambda\left(1 + \frac{1}{r}\right) + \frac{3k}{8} + \frac{1}{r} - \frac{11}{4} \Bigg|_{k=6,\, \lambda=3/2,\, r=9/5} = \frac{253}{18} \approx 14.056 < \frac{243}{8}
-```
-
-(for instance, at the rational point $`z = 12`$, i.e. $`c = 1/12`$, the ratio equals $`\frac{31}{2} = 15.5 < \frac{243}{8}`$).
-
-Moving the startup horizon from $`k = 6`$ to $`k = 10`$ raises this analytical ceiling, and splitting $`[7/5, 81/50]`$ into four subcells reduces the backward-accumulated weight at $`k = 10`$ down to $`\delta_{10} \in \lbrace 0, \frac{1}{16}, \frac{13}{16}, \frac{37}{8}\rbrace  \subset [0, 4.625]`$, comfortably below the $`k = 10`$ linear Huber cap on every subcell.
+The equality orbit and both threshold violations are constructions of actual Lean DRS orbits. [Formal sharpness theorems](../lean/DrsConjecture/Sharpness.lean)

@@ -1,62 +1,13 @@
-"""Exact rational envelopes & variational star-startup covering 0 < lambda <= 1/3 up to r_* = 2*sqrt(2)-1.
-
-Uses ONLY Python standard library exact arithmetic (fractions.Fraction, math.floor, math.isqrt)
-and exact rational pivoted LDL^T. Zero external dependencies.
-"""
-from __future__ import annotations
-
+"""Exact small-relaxation prefix, star startup and shifted tail."""
 from fractions import Fraction as Q
-from math import floor, isqrt
+from itertools import product
+from math import comb
 
-from verifier.pure_poly import (
-    QSqrt2,
-    mv_vars,
-    p_add,
-    p_bernstein_unit,
-    p_deriv,
-    p_eval,
-    p_exact_div,
-    p_mul,
-    p_scale,
-    p_sub,
-    p_trim,
-)
-from verifier.rational_core import pivoted_ldlt_psd, require
+from verifier.pure_poly import QSqrt2, mv_vars, p_bernstein_unit
+from verifier.rational_core import require
 
 
-def upper(x: Q) -> Q:
-    """Exact upward rounding onto grid 10^-8: returns y >= x."""
-    grid = 10**8
-    res = Q(-(-x.numerator * grid // x.denominator), grid)
-    require(res >= x, "upper() rounding invariant violated")
-    return res
-
-
-def upper_sqrt(x: Q) -> Q:
-    """Exact upward rational enclosure of sqrt(x): returns y with y^2 > x >= 0."""
-    require(x >= 0, "upper_sqrt() negative input")
-    grid = 10**8
-    res = Q(isqrt(floor(x * grid**2)) + 1, grid)
-    require(res * res >= x, "upper_sqrt() enclosure invariant violated")
-    return res
-
-
-def kappa_expr(t: Q, r: Q) -> Q:
-    num = t**3 + (10 - 2 * r) * t * t + 2 * (11 - 3 * r - r * r) * t + 2 * (8 - (1 + r) ** 2)
-    den = t**3 + (10 + r) * t * t + (22 + 4 * r) * t + 14 + 4 * r
-    return num / den
-
-
-def _kappa_t_polys(r: Q) -> tuple[list[Q], list[Q]]:
-    num = [2 * (8 - (1 + r) ** 2), 2 * (11 - 3 * r - r * r), 10 - 2 * r, Q(1)]
-    den = [14 + 4 * r, 22 + 4 * r, 10 + r, Q(1)]
-    return num, den
-
-
-def _verify_kappa_t_increasing(r: Q) -> None:
-    num, den = _kappa_t_polys(r)
-    d_num = p_sub(p_mul(p_deriv(num), den), p_mul(num, p_deriv(den)))
-    require(min(d_num) > 0 and min(den) > 0, f"kappa monotonicity in t failed at r={r}")
+RHO = Q(64, 35)
 
 
 def _verify_kappa_exact_r_star_and_dr() -> None:
@@ -96,158 +47,113 @@ def _verify_kappa_exact_r_star_and_dr() -> None:
     require(all(c > 0 for c in den_mv.terms.values()), "kappa denominator bivariate positivity failed")
 
 
-def knots(stop: Q, ratio: Q, scale: int) -> list[Q]:
-    vals = [Q(0)]
-    while vals[-1] < stop:
-        vals.append(min(stop, (int(vals[-1] * ratio * scale) + 1) * Q(1, scale)))
-    return vals
+def verify_three_point_terminal_and_local_energy() -> None:
+    """Verify exact local energy identities and three-point terminal decomposition in Q."""
+    # Variables: 0:i, 1:l, 2:r, 3:a, 4:b, 5:d, 6:D, 7:J, 8:S, 9:theta
+    i, l, r, a, b, d, D, J, S, theta = mv_vars(10)
+    t_i, u_i = (i - 1) * l, i * l
+    raw = 2 * l * J + u_i * (2 * (1 + t_i) * d * D - u_i * D * D - 2 * d * b + 2 * a * D + 2 * S)
+    # Clear denominator r to stay pure polynomial in MVPoly!
+    # r * residual:
+    r_residual = r * raw - 2 * i * ((1 + t_i) * (D - b) * (l * d - b - D) * r + t_i * (l * d * b * r - (r + 1) * b * b))
+    # Substituted r*corrected*u_i: evaluate at J -> a^2/(2r), S -> b^2/(2r) => r*raw + l*(i*(a-b)^2 - (i-1)*a^2):
+    r_sub = (
+        l * a * a
+        + u_i * (2 * r * (1 + t_i) * d * D - r * u_i * D * D - 2 * r * d * b + 2 * r * a * D + b * b)
+        - 2 * i * ((1 + t_i) * (D - b) * (l * d - b - D) * r + t_i * (l * d * b * r - (r + 1) * b * b))
+    )
+    r_corrected = r_sub + l * (i * (a - b) ** 2 - (i - 1) * a * a)
+    # r * l * target (clear u_i = i * l too -> multiply by r * i * l^2):
+    target_num = (
+        2 * a * a * l
+        + 2 * i * r * l * a * D
+        - 2 * i * l * a * b
+        + i * ((2 - l) * i * l + 2 * (1 - l)) * r * D * D
+        + i * (2 * i * l - 2 * r) * b * b
+    )
+    require((r_corrected - target_num).is_zero(), "Scaled potential step identity failed")
 
+    # Local energy square completion: multiply by 2 * r * (2 - theta)
+    r_2mt = 2 * r * (2 - theta)
+    local_cleared = (
+        theta * (l * J + u_i * S) * r_2mt
+        + (2 - theta) * (l * (2 * r * J - a * a) + u_i * (2 * r * S - b * b)) * (2 - theta)
+        + l * ((2 - theta) * a + 2 * r * i * D) ** 2
+        + i * (2 * (1 + t_i) * (2 - theta) - (l * (2 - theta) + 2 * r) * u_i) * (2 * r) * D * D
+        + i * (4 * t_i * (2 - theta) - 4 * r * (2 - theta) + (2 - theta) * (2 - theta) * l) * b * b
+    )
+    require((r_residual * 2 * (2 - theta) - local_cleared).is_zero(), "Local energy square completion failed")
 
-def verify_endpoint_envelope(r: Q = Q(11, 6), limit: Q = Q(1, 64)) -> dict:
-    """Verify uniform integral envelope < 1 for lambda in (0, 1/64] up to r_* <= 11/6."""
-    require((1 + r) ** 2 > 8, "Endpoint envelope cap r must exceed r_*")
-    _verify_kappa_exact_r_star_and_dr()
-    _verify_kappa_t_increasing(r)
+    # Shifted potential gradient difference identity
+    require(((a * a - (a - b) ** 2 - 2 * a * b + b * b)).is_zero(), "Shifted gradient identity failed")
 
-    c, tau = 3 * r / (1 + r), 3 * r / 2
+    # Three-point terminal decomposition: 0:t, 1:r, 2:x, 3:d, 4:a, 5:c, 6:fx, 7:fy, 8:g
+    t, rv, x, dv, av, cv, fx, fy, gv = mv_vars(9)
+    yv = x - dv
+    qv = x - (t + 2) * dv
+    # Clear denominators r and (t + 2)^2:
+    # k = 4*(1+t)/(2+t), h = k*(1+t)
+    # 2*r*(2+t)^2 * (raw_term - weighted_slacks - res_term) == 0
+    k_num = 4 * (1 + t)
+    den_t = 2 + t
+    h_num = k_num * (1 + t)
+    s0 = 2 * rv * (av * x - fx) - av * av
+    s1 = 2 * rv * fx - av * av
+    s2 = 2 * rv * (cv * yv - fy) - cv * cv
+    s3 = 2 * rv * (fx - fy - cv * dv) - (av - cv) ** 2
+    s4 = (dv - av) * yv - gv
+    raw_term = (x + av) ** 2 + 2 * t * (fx + gv) + t * (t + 2) * dv * dv - 4 * (1 + t) * (fy + gv)
+    # 2*r*raw_term - (2*(2+t)*s0 + k*s1 + k*s2 + h*s3 + 4*r*(2+t)*s4) - 2*r*res_term
+    lhs_term = (
+        2 * rv * (den_t ** 2) * raw_term
+        - (den_t ** 2) * (2 * den_t * s0 + 4 * rv * den_t * s4)
+        - den_t * (k_num * s1 + k_num * s2 + h_num * s3)
+    )
+    A_num = 3 * t + 4
+    B_num = (k_num * rv - h_num)
+    C_num_cleared = 4 * (1 + t) * (den_t ** 2) - 8 * rv * (1 + t) ** 2
+    res_cleared = (
+        2 * rv * (den_t * (qv + av) - 2 * (1 + t) * cv) ** 2
+        + 2 * (den_t ** 2) * A_num * av * av
+        + 2 * den_t * B_num * av * cv
+        + C_num_cleared * cv * cv
+    )
+    # Simplify C = 2*(1+t)/r - k^2/4 = 2*(1+t)/r - 4*(1+t)^2/(2+t)^2 => 2*r*(2+t)^2*C = 4*(1+t)*(2+t)^2 - 8*r*(1+t)^2
+    require((lhs_term - res_cleared).is_zero(), "Three-point terminal identity failed")
 
-    def cap(u: Q) -> Q:
-        x = min(u, limit)
-        z = min(tau, max(Q(0), u - limit))
-        area = x * x / 2 + limit * x + z * z / 2 + 2 * limit * z
-        area -= 2 * (z**3 / 3 + limit * z * z) / tau
-        area += (z**4 / 4 + 2 * limit * z**3 / 3) / tau**2
-        return min(c * c * area, c * c * u * (u + limit) / 2)
+    # Scaled terminal determinant (A - t/r)*C - B^2 and kappa(t, r) identity
+    t_m, r_m = mv_vars(2)
+    det_scaled = 12 * t_m**2 + (36 - 4 * r_m**2 - 8 * r_m) * t_m + 4 * (8 - (1 + r_m) ** 2)
+    k_p_d = 4 * (1 + t_m)  # * (t + 2)
+    B_p_num = k_p_d * (r_m - 1 - t_m)  # / (2 * r * (t + 2))
+    C_p_num = 8 * (1 + t_m) * (t_m + 2) ** 2 - r_m * k_p_d**2  # / (4 * r * (t + 2)^2)
+    # 4 * r^2 * (t+2)^2 * ((A_p - t/r)*C_p - B_p^2) = (2t + 4) * C_p_num - B_p_num^2
+    lhs_det = (2 * t_m + 4) * C_p_num - B_p_num**2
+    require((lhs_det - 4 * (t_m + 1) * det_scaled).is_zero(), "Scaled terminal determinant formula mismatch")
 
-    def density(a: Q, b: Q) -> Q:
-        bound = c * c * (b + 2 * limit) / 2
-        return min(bound, cap(b + limit) / a) if a else bound
+    # Evaluate the scaled terminal determinant at the small-band cap for t=1+z.
+    z_m = mv_vars(1)[0]
+    det_tail = 12*(z_m+1)**2 + (36-4*RHO**2-8*RHO)*(z_m+1) + 4*(8-(1+RHO)**2)
+    require(all(det_tail.terms.get((p,), 0) > 0 for p in range(3)), "shifted terminal determinant")
 
-    horizon = knots(Q(128), Q(65, 64), 256)
-    mesh = sorted(set(knots(Q(1024), Q(129, 128), 512) + horizon))
-    cells = [(a, b, upper(density(a, b))) for a, b in zip(mesh, mesh[1:])]
-    global_density = max(obj[2] for obj in cells)
-    require(density(mesh[-1], mesh[-1] + limit) <= global_density, "Tail density bound failed")
-
-    worst = Q(0)
-    for left, right in zip(horizon, horizon[1:] + [None]):
-        theta = c / 2 if 2 + 2 * left < tau else c / (2 + left)
-        slope = 2 - limit - 2 * r / (2 - theta)
-        denom = 2 + 2 * left - min(tau, left)
-        end = right if right is not None else mesh[-1]
-        sb = sd = Q(0)
-        for a, b, dens in cells:
-            if a >= end:
-                break
-            p = 2 - 2 * limit + slope * (a if slope >= 0 else min(b + limit, end))
-            require(p > 0, f"Nonpositive dissipation weight p at ({left}, {a})")
-            sb = upper(sb + (b - a) * dens)
-            sd = upper(sd + (b - a) * dens / p)
-        if right is None:
-            require(slope > 0, "Asymptotic slope must be positive")
-            sd += cap(end) / (slope * end)
-            root = upper_sqrt(global_density * left) / denom
-        else:
-            root = upper_sqrt(sb) / denom
-
-        cap_per_t = global_density if right is None else min(global_density, c * c * (right + limit) / 2)
-        terminal = Q(5, 8) * cap_per_t * (2 + left) / denom**2
-        if kappa_expr(left, r) > 0:
-            terminal = min(terminal, cap(end) / (4 * kappa_expr(left, r) * denom**2))
-        total = upper(root + terminal + sd / 4)
-        # Clipping the short-time taper retains at least 24/25 of the dissipation.
-        require(total < Q(24, 25), f"Endpoint budget exceeds the taper margin at {left}: {total}")
-        worst = max(worst, total)
-
-    return {
-        "interval": f"(0, {limit}]",
-        "gamma_L_max": "2*sqrt(2) - 1 (dissipation at 11/6, terminal at exact r_*)",
-        "time_cells": len(horizon),
-        "worst_upper_bound": str(worst),
-    }
-
-
-def triangular_budget(r: Q, lo: Q, hi: Q, left: Q, right: Q | None, c: Q, tau: Q) -> Q:
-    """Exact outward-rounded upper bound on the finite-horizon triangular budget."""
-    last = floor((right or 128) / lo)
-    if last < 1:
-        return Q(0)
-    slope = (1 + 1 / r) * c / tau
-
-    def beta_base(t: Q) -> Q:
-        return 2 * t / r - 2 + (1 + 1 / r) * max(Q(0), c - slope * t / (1 + 1 / r))
-
-    diag = Z = Zright = cap = sb = sd = Q(0)
-    j = 1
-    while j <= last:
-        t = (j - 1) * lo
-        stop = j if t < tau else min(last, max(j, 65 * j // 64))
-        end_t = (stop - 1) * hi
-        hmin = max(2 + left, 2 + 2 * left - end_t)
-        w = c * max(Q(0), 1 - t / tau)
-        theta = (min(c / (2 + 2 * left), w / hmin) if tau <= 2 + 2 * left else c / 2) if w else Q(0)
-        beta = (
-            min(beta_base(t), beta_base(end_t), beta_base(min(max(t, tau), end_t)))
-            + (2 - theta) * lo / (2 * r)
-        )
-        p_slope = 2 - hi - 2 * r / (2 - theta)
-        p = 2 - 2 * hi + p_slope * (j * lo if p_slope >= 0 else min(stop * hi, right or stop * hi))
-        require(beta > 0 and p > 0, f"Nonpositive local weights at lo={lo}, left={left}, j={j}")
-        width = stop - j + 1
-        sb = upper(sb + width * Z / (j * beta))
-        if w:
-            add = w * w * j * hi**2 / beta
-            Z = upper(Z + add / hmin**2)
-            cap = upper(cap + add)
-            diag = max(diag, w * hi / (hmin * beta))
-            if right is not None:
-                Zright = upper(Zright + add / (2 + 2 * right - (j - 1) * lo) ** 2)
-        ratio = min(cap, Zright * (2 + 2 * right - j * lo) ** 2) if right is not None else cap
-        sd = upper(sd + width * ratio / (j * p))
-        j = stop + 1
-
-    if right is None:
-        require(
-            (last - 1) * lo >= tau and last * lo >= 2 * r + 2 * lo and 2 - hi - r > 0,
-            "Asymptotic tail condition violated in triangular_budget",
-        )
-        sd += cap / ((2 - hi - r) * lo * last)
-        sb += Z * r / (lo * last)
-
-    T0 = max(left, lo)
-    kap = kappa_expr(T0, r)
-    require(kap > 0, f"Nonpositive kappa({T0}, {r})")
-    return upper(diag + upper_sqrt(sb / 2) + Z / (4 * kap) + sd / 4)
-
-
-def verify_shifted_triangular_band(r: Q, lo: Q, upper_lambda: Q, c: Q, tau: Q) -> dict:
-    """Verify triangular sum budget < 1 across all N >= 2 and lambda in [lo, upper_lambda]."""
-    require((1 + r) ** 2 > 8, "Triangular band rho does not exceed r_*")
-    _verify_kappa_t_increasing(r)
-
-    start_lo = lo
-    budget_limit = Q(24, 25) if tau > 2 else Q(1)
-    time_grid = [Q(0), lo]
-    while time_grid[-1] < 64:
-        time_grid.append(min(Q(64), time_grid[-1] * Q(9, 8)))
-    worst = Q(0)
-    cells = 0
-    cur = lo
-    while cur < upper_lambda:
-        hi = min(upper_lambda, cur * Q(65, 64))
-        for left, right in zip(time_grid, time_grid[1:] + [None]):
-            val = triangular_budget(r, cur, hi, left, right, c, tau)
-            require(val < budget_limit,
-                    f"Triangular budget exceeds {budget_limit} on [{cur},{hi}]x[{left},{right}]: {val}")
-            worst = max(worst, val)
-            cells += 1
-        cur = hi
-    return {
-        "interval": f"[{start_lo}, {upper_lambda}]",
-        "rho": str(r),
-        "cells": cells,
-        "worst_upper_bound": str(worst),
-    }
+    # Schur complement: 1 - linear^T block^{-1} linear == kappa(t, r)
+    # block = [[1 + A_p, B_p - k_p/2], [B_p - k_p/2, C_p + k_p^2/4]], linear = [1, -k_p/2]
+    td = t_m + 2
+    kp = 4 * (1 + t_m)
+    m00 = r_m + 3 * t_m + 4  # * r
+    m01_cleared = -kp * (1 + t_m)  # / (2 * r * td)
+    m11_cleared = 2 * (1 + t_m)  # C + k^2/4 = 2*(1+t)/r  -> / r !!
+    # So block = [[m00/r, m01_cleared/(2*r*td)], [m01_cleared/(2*r*td), m11_cleared/r]]
+    # det(block) * (4 * r^2 * td^2) = 4 * td^2 * m00 * m11_cleared - m01_cleared^2
+    det_blk = 4 * (td**2) * m00 * m11_cleared - m01_cleared**2
+    # adj_quad = v^T adj(block) v = m11 + k * m01 + (k^2/4) * m00
+    # Wait: linear = [1, -k/2], adj(block) = [[M11, -M01], [-M01, M00]], so v^T adj(M) v = M11 + k*M01 + (k^2/4)*M00
+    # Cleared by 4 * r^2 * td^2:
+    v_adj_v = 4 * (td**2) * r_m * m11_cleared + 2 * kp * r_m * m01_cleared + (kp**2) * r_m * m00
+    kap_num = t_m**3 + (10 - 2 * r_m) * t_m**2 + 2 * (11 - 3 * r_m - r_m**2) * t_m + 2 * (8 - (1 + r_m) ** 2)
+    kap_den = t_m**3 + (10 + r_m) * t_m**2 + (22 + 4 * r_m) * t_m + 14 + 4 * r_m
+    require(((det_blk - v_adj_v) * kap_den - det_blk * kap_num).is_zero(),
+            "Three-point Schur complement kappa(t, r) mismatch")
 
 
 def _star_scaled_residual(n: int, lam: Q, rho: Q) -> list[list[Q]]:
@@ -315,96 +221,230 @@ def _check_star_expansion(n: int, lam: Q, matrix: list[list[Q]], rho: Q) -> None
     require(remainder == quad, f"Star startup n={n}: reduced matrix mismatch against explicit potential")
 
 
-def verify_star_startup_interval() -> dict:
-    """Verify [1/14, 1/3] at rho = 64/35 via finite-prefix budgets + exact LDL^T star-startup + shifted tail."""
-    rho = Q(64, 35)
-    low, high = Q(1, 14), Q(1, 3)
-    require((1 + rho) ** 2 > 8, "Star startup rho does not exceed r_*")
-
-    # 1. Shifted tail exact polynomial determinant W_i >= W_{i+1} for (i-1)*lambda >= 3 on (0, 1/3].
-    # det(lam) = 2*p*b/rho - b - p*(1-v)^2/rho^2 for v = 0 and v = lam/3
-    l_p = [Q(0), Q(1)]
-    for v_poly, expected in [
-        ([], [Q(35 * 82, 4096), Q(-35 * 105, 4096)]),
-        ([Q(0), Q(1, 3)], [Q(776, 36864), Q(9275, 36864), Q(-19810, 36864), Q(6125, 36864)]),
-    ]:
-        # Multiply by lam: p*lam = (2 - lam)*lam + 2*(1 - lam)*v
-        p_lam = p_add(p_mul([Q(2), Q(-1)], l_p), p_mul([Q(2), Q(-2)], v_poly))
-        # b*lam = (2/rho)*lam - 2*v - (lam/rho)*v^2
-        b_lam = p_sub(p_sub(p_scale(Q(2) / rho, l_p), p_scale(Q(2), v_poly)), p_scale(Q(1) / rho, p_mul(l_p, p_mul(v_poly, v_poly))))
-        # lam^2 * det = (2/rho)*(p*lam)*(b*lam) - lam*(b*lam) - (p*lam)*(1-v)^2*lam / rho^2
-        det_lam2 = p_sub(
-            p_sub(
-                p_scale(Q(2) / rho, p_mul(p_lam, b_lam)),
-                p_mul(l_p, b_lam),
-            ),
-            p_scale(Q(1) / (rho * rho), p_mul(l_p, p_mul(p_lam, p_mul(p_sub([Q(1)], v_poly), p_sub([Q(1)], v_poly))))),
-        )
-        require(det_lam2 == p_mul(p_mul(l_p, l_p), expected), "Star startup tail determinant formula mismatch")
-    require(9275 - 19810 * high > 0 and 82 - 105 * high > 0, "Star startup tail positivity failed")
-    require(2 / rho - Q(2, 3) - (high / 3) ** 2 / rho > 0, "Star startup tail diagonal failed")
-
-    # 2. Finite-output prefix cells 2 <= N < m(lambda) (i.e. (N-1)*lambda < 3).
-    c = Q(13, 4) * rho / (1 + rho)
-    tau = Q(21, 20) * rho
-    prefix_cells = 0
-    largest = Q(0)
-    for k in range(1, 1 + int(3 / low)):
-        pending = [(low, min(high, Q(3, k)))]
-        while pending:
-            lo_c, hi_c = pending.pop()
-            if hi_c / lo_c <= Q(65, 64):
-                bound = triangular_budget(rho, lo_c, hi_c, k * lo_c, k * hi_c, c, tau)
-                if bound < 1:
-                    largest = max(largest, bound)
-                    prefix_cells += 1
-                    continue
-            require(hi_c - lo_c > Q(1, 10**6), f"Prefix cell refinement stalled at k={k}, [{lo_c},{hi_c}]")
-            mid = (lo_c + hi_c) / 2
-            pending.extend([(lo_c, mid), (mid, hi_c)])
-
-    # 3. 33 quadratic Bernstein star-startup intervals n = 10..42 plus endpoint n = 9 at lambda = 1/3,
-    #    certified uniformly by exact rational pivoted P M P^T = L D L^T.
-    startup_intervals = 0
-    star_ldlt_matrices = 0
-    for n in range(9, 43):
-        lo_n, hi_n = Q(3, n), min(high, Q(3, n - 1))
-        left = _star_scaled_residual(n, lo_n, rho)
-        _check_star_expansion(n, lo_n, left, rho)
-        info1 = pivoted_ldlt_psd(left, f"star[{lo_n},{hi_n}]@{n}:left")
-        require(info1["rank"] == len(left), f"Star startup left n={n} not full rank")
-        star_ldlt_matrices += 1
-        if lo_n == hi_n:
-            continue
-        right = _star_scaled_residual(n, hi_n, rho)
-        middle = _star_scaled_residual(n, (lo_n + hi_n) / 2, rho)
-        control = [
-            [2 * m_ij - (a_ij + b_ij) / 2 for a_ij, b_ij, m_ij in zip(lr, rr, mr, strict=True)]
-            for lr, rr, mr in zip(left, right, middle, strict=True)
-        ]
-        info2 = pivoted_ldlt_psd(control, f"star[{lo_n},{hi_n}]@{n}:ctrl")
-        info3 = pivoted_ldlt_psd(right, f"star[{lo_n},{hi_n}]@{n}:right")
-        require(info2["rank"] == len(control) and info3["rank"] == len(right), f"Star startup n={n} degenerate")
-        star_ldlt_matrices += 2
-        startup_intervals += 1
-
-    return {
-        "interval": "[1/14, 1/3]",
-        "rho": str(rho),
-        "prefix_cells": prefix_cells,
-        "prefix_worst_upper_bound": str(largest),
-        "bernstein_startup_intervals": startup_intervals,
-        "bernstein_ldlt_matrices_verified": star_ldlt_matrices,
-    }
+def verify_shifted_tail():
+    # v=1/i <= lambda/3 once i*lambda >= 3. After cancelling lambda,
+    # the determinant and both diagonals are polynomials on a single square.
+    x, y = mv_vars(2)
+    lam, v = x/3, x*y/9
+    p = 2-lam+2*(1-lam)*y/3
+    b = 2/RHO-2*y/3-v**2/RHO
+    det = 2*p*b/RHO-b-p*(1-v)**2/RHO**2
+    minima = [controls_minimum(poly, (3, 3)) for poly in (p, b, det)]
+    require(min(minima) > 0, "shifted tail diagonals or determinant")
+    return list(map(str, minima))
 
 
-def verify_all_small_relaxation() -> list[dict]:
-    """Run all four small-relaxation verifiers covering 0 < lambda <= 1/3."""
-    r_shift = Q(64, 35)
-    c_shift = Q(13, 4) * r_shift / (1 + r_shift)
-    return [
-        verify_endpoint_envelope(Q(11, 6), Q(1, 64)),
-        verify_shifted_triangular_band(r_shift, Q(1, 64), Q(1, 20), c_shift, Q(5, 4) * r_shift),
-        verify_shifted_triangular_band(r_shift, Q(1, 20), Q(1, 14), c_shift, Q(21, 20) * r_shift),
-        verify_star_startup_interval(),
-    ]
+def bernstein_minimum(poly):
+    degrees = tuple(max(index[j] for index in poly.terms) for j in range(3))
+    controls = []
+    for i in product(*(range(d + 1) for d in degrees)):
+        total = Q(0)
+        for monomial, coefficient in poly.terms.items():
+            for a, b, d in zip(monomial, i, degrees, strict=True):
+                coefficient *= Q(comb(b, a), comb(d, a))
+                if not coefficient:
+                    break
+            total += coefficient
+        controls.append(total)
+    return min(controls)
+
+
+def scalar_polynomials(x, w, t):
+    # L = k*lambda = V/U, D = 1-rho/L = d/V, a = A/(4*rho*d).
+    r, c = RHO, Q(3, 4)
+    U, V = 1 + x, 3 * (1 + x*t)
+    d, G = V - r*U, V + U
+    A = 4*(2-x)*d - (1+x)*V
+    q = 1 + x - w
+    mu = (1+w)/2
+    mu2 = (1+w+w*w)/3 + x*(1-w)/6
+    h = (w+x)/2 - c*(w+x)*(2*w+x)/6
+    havg = (mu+x)/2 - c*(2*mu2 + 3*x*mu + x*x)/6
+    m1, m2, m3 = (1+x)/2, (1+x)*(2+x)/6, (1+x)**2/4
+    K = (2*d-(1+x)*V)*(m1-c*m2) + V*(m2-c*m3)
+    # Positive scaling factors for the off-diagonal test and (S v)_i
+    # are 4*r*d^2 and 2*V*U*d*A, respectively.
+    off = A*d - r*(2*d-x*V)*(V-2*d)
+    action = (2*G*U - V*V*x*w)*(1-c*w)*2*d*A
+    action -= 2*V*d*A*((G-V*w)*h + q*(G-(G*c+V)*mu+c*V*mu2))
+    action -= r*q*havg*V*V*U*A + 2*V*U*r*(2*d-q*V)*K
+    return d, A, off, action
+
+
+def verify_star():
+    report = {}
+    u, y, t = mv_vars(3)
+    # k>=9: x=1/k <= 1/9. k=8 is possible only at lambda=1/3.
+    for label, x, param in (("k>=9", u/9, t), ("k=8", 0*u + Q(1, 8), 0*t)):
+        w = x + (1-x)*y
+        polys = scalar_polynomials(x, w, param)
+        minima = [bernstein_minimum(p) for p in polys]
+        require(min(minima) > 0, f"star sign check failed for {label}: {minima}")
+        report[label] = list(map(str, minima))
+    return report
+
+
+def discrete_sum(poly, t, lam, *, weighted=False):
+    """Antidifference in t, divided by t*(t+lambda) for the weighted mean."""
+    if weighted:
+        moments = [Q(1, 2), (t-lam)/3, (3*t-2*lam)*(t-lam)/12,
+                   (t-lam)*(12*t*t-15*lam*t+2*lam*lam)/60]
+    else:
+        moments = [t, t*(t-lam)/2, t*(t-lam)*(2*t-lam)/6, t**2*(t-lam)**2/4,
+                   t*(t-lam)*(2*t-lam)*(3*t*t-3*lam*t-lam*lam)/30]
+    require(all(m[2] < len(moments) for m in poly.terms), "missing discrete moment")
+    result = sum(poly.coeff_var(2, j)*value for j, value in enumerate(moments))
+    primitive = t*(t+lam)*result if weighted else result
+    increment = lam*(t+lam)*poly if weighted else lam*poly
+    require(primitive.subs({2: 0}).is_zero(), "incorrect initial sum")
+    require((primitive.subs({2: t+lam})-primitive-increment).is_zero(), "incorrect discrete sum")
+    return result
+
+
+def row_polynomials(T, lam, t):
+    s = t/3
+    b = (64-103*s+41*s**2)/64
+    d = (45-82*s+45*s**2)/64
+    q = (97-89*T/3)/64
+    u, H = t+lam, 2+2*T-t
+    S, n = (2+2*T)*(6+T), Q(12, 5)*(6+T-3*t)
+    # beta*S and p*(2*S-n), with theta=n/S and w=H*theta.
+    beta = (2*t/RHO-2)*S + (1+1/RHO)*n*H + (2*S-n)*lam/(2*RHO)
+    p = (2-2*lam+(2-lam)*u)*(2*S-n)-2*RHO*S*u
+
+    mean = discrete_sum(n*b, t, lam, weighted=True)
+    tail = discrete_sum(b+(H-lam)*(u+lam)*d, t, lam)
+    b_row = 2*beta*b - n*(tail.subs({2: T})-tail+(T+lam)*q) - (u+lam)*mean.subs({2: u})
+    d_row = 2*p*d*S - (H-lam)*mean.subs({2: u})*(2*S-n)
+    q_row = 4*S*q - 5*(2+T)*mean.subs({2: T})
+    return b, d, q, b_row, d_row, q_row
+
+
+def controls_minimum(poly, degrees):
+    # Change one monomial axis at a time to the Bernstein basis on the unit cube.
+    controls = poly.terms
+    for axis, degree in enumerate(degrees):
+        slices = {}
+        for index, value in controls.items():
+            key = index[:axis] + index[axis+1:]
+            coeffs = slices.setdefault(key, [Q(0)]*(degree+1))
+            coeffs[index[axis]] = value
+        controls = {
+            key[:axis] + (j,) + key[axis:]: value
+            for key, coeffs in slices.items()
+            for j, value in enumerate(p_bernstein_unit(coeffs, degree))
+        }
+    return min(controls.values())
+
+
+def verify_prefix():
+    report = {}
+    _verify_kappa_exact_r_star_and_dr()
+    require((1+RHO)**2 >= 8, "smoothness cap")
+    T, lam, t = mv_vars(3)
+    polynomials = row_polynomials(T, lam, t)
+    x, y, z = mv_vars(3)
+    step = x/3
+    span = (3-2*step)*y
+    cube = {0: step+span, 1: step, 2: span*z}
+    degrees = [(2, 2, 2), (2, 2, 2), (1, 1, 0), (6, 12, 23), (8, 18, 19), (4, 4, 0)]
+    for label, poly, degree in zip(("b", "d", "q", "B row", "D row", "terminal row"),
+                                   polynomials, degrees, strict=True):
+        minimum = controls_minimum(poly.subs(cube), degree)
+        require(minimum > 0, f"{label}: nonpositive Bernstein coefficient")
+        report[label] = str(minimum)
+    return report
+
+
+def check_star_rows(k, lam):
+    """Eliminate the original gradient coordinates and compare the scalar certificate."""
+    matrix = _star_scaled_residual(k+1, lam, RHO)
+    _check_star_expansion(k+1, lam, matrix, RHO)
+    matrix = [[entry / lam for entry in row] for row in matrix]
+    C = k/RHO - 1/lam
+    for i in range(k):
+        require(matrix[i][:k] == [2*C/(k-i) if i == j else 0 for j in range(k)],
+                "star: unexpected gradient block")
+    # First eliminate the diagonal gradient block, then the last smooth gradient.
+    reduced = [[matrix[i][j] - sum(matrix[i][h]*matrix[h][j]/matrix[h][h] for h in range(k))
+                for j in range(k, 2*k+1)] for i in range(k, 2*k+1)]
+    pivot = reduced[0][0]
+    require(pivot == (2*k-1)/RHO-k*(k+1)/(4*C*RHO**2) > 0, "star: scalar pivot")
+    schur = [[reduced[i][j]-reduced[i][0]*reduced[0][j]/pivot for j in range(1, k+1)]
+             for i in range(1, k+1)]
+    x = Q(1, k)
+    U, V = 1+x, k*lam*(1+x)
+    t = (V/3-1)/x
+    D = 1-RHO/(k*lam)
+    weights = [(k-i)*x for i in range(k)]
+    witness = [w*(1-3*w/4) for w in weights]
+    for i, w in enumerate(weights):
+        d, P, off, action = scalar_polynomials(x, w, t)
+        require(d == V*D and P == 4*RHO*d*pivot/k, "star: cleared pivots")
+        gap = pivot/k - (1-x/(2*D))*(1/(2*D)-1)
+        require(off == 4*RHO*d*d*gap, "star: off-diagonal bound")
+        for j in range(i+1, k):
+            pi, pj = 1-(i+1)/(2*C*RHO), 1-(j+1)/(2*C*RHO)
+            entry = -(1+i*lam)/(k-i)-sum(Q(1,k-h) for h in range(i+1))/(2*C)-pi*pj/pivot
+            require(schur[i][j] == entry < 0, "star: Schur off-diagonal mismatch")
+        row_action = sum(a*b for a, b in zip(schur[i], witness, strict=True))
+        require(action == 2*V*U*d*P*row_action, f"star: row {i} mismatch at k={k}, lambda={lam}")
+
+
+def check_prefix_matrix(K, lam, polys):
+    """Build the triangular energy matrix in B, D, negative-anchor order."""
+    T = K*lam
+    size = 2*K+1
+    matrix = [[Q(0) for _ in range(size)] for _ in range(size)]
+    matrix[-1][-1] = 2*T/(5*(2+T))
+    S = (2+2*T)*(6+T)
+    times = [j*lam for j in range(K)]
+    witness_b, witness_d, angles = [], [], []
+    for j, t in enumerate(times):
+        i, u, H = j+1, t+lam, 2+2*T-t
+        theta = Q(12,5)/(2+2*T)*(1-3*t/(6+T))
+        angles.append(theta)
+        beta = 2*t/RHO-2+(1+1/RHO)*theta*H+(2-theta)*lam/(2*RHO)
+        p = 2*(1+t)-(lam+2*RHO/(2-theta))*u
+        matrix[j][j] += i*beta
+        matrix[K+j][K+j] = i*p
+        z = u*theta
+        for h in range(j, K):
+            matrix[j][h] -= z/2
+            matrix[h][j] -= z/2
+            cross = z*(2+2*T-(h+1)*lam)/2
+            matrix[j][K+h] -= cross
+            matrix[K+h][j] -= cross
+        matrix[j][-1] = matrix[-1][j] = -z/2
+        witness_b.append((64-103*t/3+41*(t/3)**2)/64)
+        witness_d.append((u+lam)*(45-82*t/3+45*(t/3)**2)/64)
+    witness = witness_b + witness_d + [(K+1)*(97-89*T/3)/64]
+    twice = [2*sum(a*b for a, b in zip(row, witness, strict=True)) for row in matrix]
+    for j, t in enumerate(times):
+        scales = (S/(j+1), S**2*(2-angles[j])/((j+1)*(t+2*lam)),
+                  5*(2+T)*S*lam/(T*(T+lam)))
+        for poly, value, scale in zip(polys, (twice[j], twice[K+j], twice[-1]), scales, strict=True):
+            expected = sum(c*T**a*lam**b*t**h for (a,b,h), c in poly.terms.items())
+            require(scale*value == expected, f"prefix: row {j} mismatch at K={K}, lambda={lam}")
+
+
+def verify_all_small_relaxation() -> dict:
+    verify_three_point_terminal_and_local_energy()
+    tail = verify_shifted_tail()
+    prefix, star = verify_prefix(), verify_star()
+    star_cases, prefix_cases = [], []
+    for k in (8, 9, 10, 15):
+        lo, hi = Q(3,k+1), min(Q(1,3), Q(3,k))
+        for lam in sorted({lo, (lo+hi)/2, hi}):
+            check_star_rows(k, lam)
+            star_cases.append([k, str(lam)])
+    polys = row_polynomials(*mv_vars(3))[3:]
+    for K in (1, 2, 8, 9, 14):
+        top = min(Q(1,3), Q(3,K+1))
+        for lam in (top/2, top):
+            check_prefix_matrix(K, lam, polys)
+            prefix_cases.append([K, str(lam)])
+    return {"interval": "(0,1/3]", "rho": str(RHO), "time_cells": 0,
+            "prefix_bernstein_minima": prefix, "star_bernstein_minima": star,
+            "prefix_matrix_cases_K_lambda": prefix_cases, "star_matrix_cases_k_lambda": star_cases,
+            "shifted_descent_bernstein_minima": tail, "shifted_terminal": "verified"}

@@ -1,4 +1,4 @@
-"""Pure-stdlib exact rational verifiers for N=1, N=2 golden corner, and fixed horizons.
+"""Pure-stdlib exact rational verifiers for N=1 and fixed horizons.
 
 Uses ONLY Python stdlib exact rational arithmetic (fractions.Fraction) + pivoted_ldlt_psd.
 Zero external dependencies and zero floating-point arithmetic.
@@ -6,7 +6,6 @@ Zero external dependencies and zero floating-point arithmetic.
 from __future__ import annotations
 
 from fractions import Fraction as Q
-from itertools import permutations
 from math import comb
 
 from verifier.pure_poly import (
@@ -15,7 +14,6 @@ from verifier.pure_poly import (
     mv_vars,
     p_add,
     p_bernstein_interval,
-    p_bernstein_unit,
     p_compose_affine,
     p_deg,
     p_eval,
@@ -26,11 +24,6 @@ from verifier.pure_poly import (
     p_scale,
     p_sub,
     p_trim,
-    rf_add,
-    rf_div,
-    rf_make,
-    rf_mul,
-    rf_sub,
 )
 from verifier.rational_core import pivoted_ldlt_psd, require
 
@@ -65,7 +58,8 @@ def _mat_add_poly_scaled(M: list[list[list[Q]]], poly: list[Q], C: list[list[Q]]
                 mrow[j] = p_add(mrow[j], p_scale(c, poly))
 
 
-def check_rational_fixed_horizon(name: str, cert: dict, lo: Q, hi: Q, rho: Q) -> dict:
+def check_rational_fixed_horizon(name: str, cert: dict, lo: Q, hi: Q, rho: Q, *,
+                                 eliminate_initial_point: bool = False) -> dict:
     """Verify a rational-in-lambda fixed-horizon certificate via Bernstein control LDL^T."""
     lo_r, hi_r, rho_r = Q(lo), Q(hi), Q(rho)
     dlam = hi_r - lo_r
@@ -191,7 +185,10 @@ def check_rational_fixed_horizon(name: str, cert: dict, lo: Q, hi: Q, rho: Q) ->
                 acc = p_add(acc, p_mul(m_poly[i][j], kj))
         require(not acc, f"{name}[{lo_r},{hi_r}]: equality kernel failed at row {i}")
 
-    keep = [i for i in range(dim) if i != n + 1]
+    if eliminate_initial_point:
+        require(min(ker0[0], ker0[0] + ker1[0]) > 0, f"{name}: initial kernel coordinate must be positive")
+    omitted = 0 if eliminate_initial_point else n + 1
+    keep = [i for i in range(dim) if i != omitted]
     rdim = len(keep)
     m_red_poly = [[m_poly[i][j] for j in keep] for i in keep]
     d = max(0, *(p_deg(m_red_poly[r][c]) for r in range(rdim) for c in range(rdim)))
@@ -274,141 +271,4 @@ def verify_one_step_theorem() -> dict:
         "N": 1,
         "gamma_L_max": "2*sqrt(2) - 1",
         "lambda_scope": "all lambda > 0 (output y_1 is independent of lambda)",
-    }
-
-
-def verify_two_step_golden_corner(rho: Q = Q(373, 204), lower: Q = Q(37, 25), upper: Q = Q(5, 3)) -> dict:
-    """Verify exact N=2 block decomposition with golden-ratio prox factor on [lower, phi] in Q(lam)."""
-    rho_r, lo_r, hi_r = Q(rho), Q(lower), Q(upper)
-    require(rho_r > 0 and Q(1, 2) <= lo_r < hi_r <= 2, "N=2 golden block parameter range invalid")
-    require((1 + rho_r) ** 2 > 8, "N=2 rho does not exceed 2*sqrt(2) - 1")
-    # Bracket phi = (1 + sqrt(5)) / 2 exactly via (2*lambda - 1)^2 vs 5
-    require((2 * lo_r - 1) ** 2 < 5 < (2 * hi_r - 1) ** 2, "N=2 interval [lower, upper] must bracket phi")
-
-    zero_rf = rf_make([])
-    one_rf = rf_make([Q(1)])
-    lam_rf = rf_make([Q(0), Q(1)])
-
-    def rf_const(val: Q) -> tuple[list[Q], list[Q]]:
-        return rf_make([val])
-
-    def add_rf_scaled(v: list[tuple[list[Q], list[Q]]], c: tuple[list[Q], list[Q]], u: list[tuple[list[Q], list[Q]]]):
-        return [rf_add(vi, rf_mul(c, ui)) for vi, ui in zip(v, u, strict=True)]
-
-    def sub_rf_vec(a: list, b: list) -> list:
-        return [rf_sub(ai, bi) for ai, bi in zip(a, b, strict=True)]
-
-    # Coordinate basis vectors in R^6: w=0, a=1, b=2, u=3, v=4, c=5
-    e = [[one_rf if j == i else zero_rf for j in range(6)] for i in range(6)]
-    w, a, b, u, v, c = e
-    x = sub_rf_vec(w, a)
-    y = sub_rf_vec(x, add_rf_scaled(a, one_rf, u))
-    a_plus_u = add_rf_scaled(a, one_rf, u)
-    xx = sub_rf_vec(sub_rf_vec(w, add_rf_scaled([zero_rf] * 6, lam_rf, a_plus_u)), b)
-    yy = sub_rf_vec(xx, add_rf_scaled(b, one_rf, v))
-
-    # Function vectors in R^3: f1, f2, fy
-    ef = [[one_rf if j == i else zero_rf for j in range(3)] for i in range(3)]
-    pts = [
-        ([zero_rf] * 6, [zero_rf] * 6, [zero_rf] * 3),
-        (x, a, ef[0]),
-        (xx, b, ef[1]),
-        (yy, c, ef[2]),
-    ]
-
-    two_lam_p1 = [Q(1), Q(2)]
-    lam_p1 = [Q(1), Q(1)]
-    p_rf = rf_make([Q(0), Q(4), Q(4)], two_lam_p1)
-    q_rf = rf_sub(rf_make([Q(4), Q(4)]), p_rf)
-    require(rf_sub(rf_add(q_rf, p_rf), rf_make([Q(4), Q(4)])) == zero_rf, "N=2 nonsmooth multiplier balance failed")
-
-    m = [[zero_rf for _ in range(6)] for _ in range(6)]
-
-    def add_sym_outer_rf(coef_rf, left, right):
-        half_c = rf_mul(coef_rf, rf_const(Q(1, 2)))
-        for i in range(6):
-            for j in range(6):
-                term = rf_mul(half_c, rf_add(rf_mul(left[i], right[j]), rf_mul(left[j], right[i])))
-                m[i][j] = rf_add(m[i][j], term)
-
-    add_sym_outer_rf(one_rf, w, w)
-    add_sym_outer_rf(rf_sub(zero_rf, p_rf), u, y)
-    add_sym_outer_rf(rf_sub(zero_rf, q_rf), v, yy)
-    add_sym_outer_rf(p_rf, v, sub_rf_vec(y, yy))
-
-    f_bal = [zero_rf, zero_rf, rf_make([Q(-4), Q(-4)])]
-    weights_rf = [
-        rf_make([Q(0), Q(-2), Q(4)], lam_p1),
-        rf_make([Q(4), Q(8)], lam_p1),
-        rf_make([Q(2), Q(4)], lam_p1),
-        rf_const(Q(2)),
-        rf_make([Q(4)], lam_p1),
-        rf_make([Q(2)], lam_p1),
-        zero_rf,
-        rf_make([Q(8), Q(-4)]),
-        rf_make([Q(0), Q(4)]),
-        zero_rf,
-        zero_rf,
-        zero_rf,
-    ]
-    inv_2rho = rf_const(Q(1) / (2 * rho_r))
-    for (i, j), coef in zip(permutations(range(4), 2), weights_rf, strict=True):
-        if coef == zero_rf:
-            continue
-        xi, di, fi = pts[i]
-        xj, dj, fj = pts[j]
-        for r in range(3):
-            f_bal[r] = rf_sub(f_bal[r], rf_mul(coef, rf_sub(fi[r], fj[r])))
-        add_sym_outer_rf(coef, dj, sub_rf_vec(xi, xj))
-        ddij = sub_rf_vec(di, dj)
-        add_sym_outer_rf(rf_mul(coef, inv_2rho), ddij, ddij)
-
-    require(all(v_i == zero_rf for v_i in f_bal) and m[0][0] == one_rf, "N=2 smooth function balance failed")
-
-    # Schur complement removing coordinate 0: red = m[1:, 1:] - m[1:, 0] * m[0, 1:]
-    red = [
-        [rf_sub(m[1 + i][1 + j], rf_mul(m[1 + i][0], m[0][1 + j])) for j in range(5)]
-        for i in range(5)
-    ]
-    # Indices in m[1:]: a=0, b=1, u=2, v=3, c=4 -> smooth=[0,1,4], prox=[2,3]
-    smooth, prox = [0, 1, 4], [2, 3]
-    for pi in prox:
-        for si in smooth:
-            require(red[pi][si] == zero_rf and red[si][pi] == zero_rf, "N=2 smooth-prox cross block nonzero")
-
-    kappa = rf_make([Q(0), Q(4), Q(8), Q(0), Q(-4)], [Q(1), Q(4), Q(4)])
-    expected_prox = [[kappa, rf_sub(zero_rf, kappa)], [rf_sub(zero_rf, kappa), kappa]]
-    for ri, pi in enumerate(prox):
-        for ci, pj in enumerate(prox):
-            require(red[pi][pj] == expected_prox[ri][ci], "N=2 golden-ratio prox block factorization failed")
-    # Confirm kappa = (l*(1+l)*(1+l-l^2)) / (l + 1/2)^2 so numerator vanishes iff l^2 - l - 1 = 0 (lambda = phi)
-    require(
-        kappa[1] == [Q(1, 4), Q(1), Q(1)]
-        and p_exact_div(kappa[0], [Q(1), Q(1), Q(-1)]) == [Q(0), Q(1), Q(1)],
-        "N=2 prox factor golden-ratio root check failed",
-    )
-
-    # Exact 3x3 symbolic LDL^T of smooth block B(l) over Q(l), verifying every pivot D_0, D_1, D_2 > 0 on [lower, upper]
-    B = [[red[i][j] for j in smooth] for i in smooth]
-    D0 = B[0][0]
-    L10 = rf_div(B[1][0], D0)
-    L20 = rf_div(B[2][0], D0)
-    S11 = rf_sub(B[1][1], rf_mul(L10, B[1][0]))
-    S21 = rf_sub(B[2][1], rf_mul(L20, B[1][0]))
-    D1 = S11
-    L21 = rf_div(S21, D1)
-    D2 = rf_sub(rf_sub(B[2][2], rf_mul(L20, B[2][0])), rf_mul(L21, S21))
-    for k_idx, pivot_rf in enumerate((D0, D1, D2)):
-        num_p, den_p = pivot_rf
-        if p_eval(den_p, lo_r) < 0:
-            num_p = p_scale(Q(-1), num_p)
-            den_p = p_scale(Q(-1), den_p)
-        require(min(p_bernstein_interval(den_p, lo_r, hi_r)) > 0, f"N=2 smooth pivot D_{k_idx} denom not positive")
-        require(min(p_bernstein_interval(num_p, lo_r, hi_r)) > 0, f"N=2 smooth pivot D_{k_idx} not positive on [{lo_r},{hi_r}]")
-
-    return {
-        "N": 2,
-        "rho": str(rho_r),
-        "interval": f"[{lo_r}, (1+sqrt(5))/2]",
-        "smooth_minor_interval": f"[{lo_r}, {hi_r}]",
     }

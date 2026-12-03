@@ -1,14 +1,9 @@
-"""Minimal self-contained skeptical micro-kernel verifying every rational LDL^T matrix certificate.
-
-Imports ONLY Python standard library modules (`fractions`, `hashlib`, `json`, `math`, `pathlib`, `sys`).
-Does NOT import anything from `verifier/` or any third-party package.
-"""
+"""Independent standard-library replay of the 15 v3 matrix certificates."""
 from __future__ import annotations
 
 from fractions import Fraction as Q
 from math import comb
 from pathlib import Path
-import hashlib
 import json
 import sys
 import time
@@ -18,7 +13,7 @@ if hasattr(sys, "set_int_max_str_digits") and 0 < sys.get_int_max_str_digits() <
 
 CERT_DIR = Path(__file__).resolve().parent / "certificates"
 HALF = Q(1, 2)
-STATS = {"certs": 0, "matrices": 0, "pivots": 0}
+STATS = {"certs": 0, "matrices": 0}
 
 
 def req(cond: bool, msg: str) -> None:
@@ -63,7 +58,6 @@ def ldlt(A: list[list[Q]], tag: str) -> int:
             rhs = sum((L[i][m] * D[m] * L[j][m] for m in range(i + 1)), Q(0))
             req(A[perm[i]][perm[j]] == rhs, f"{tag}: LDLT mismatch ({i},{j})")
     STATS["matrices"] += 1
-    STATS["pivots"] += n
     return sum(d > 0 for d in D)
 
 
@@ -141,7 +135,7 @@ def pbern(p_s: list[Q], deg: int | None = None) -> list[Q]:
 
 
 # --- Fixed-horizon rational Bernstein -> LDL^T check ---
-def check_fixed(name: str, cert: dict, lo: Q, hi: Q, rho: Q) -> None:
+def check_fixed(name: str, cert: dict, lo: Q, hi: Q, rho: Q, *, eliminate_initial_point: bool = False) -> None:
     n, dl = int(name[1:]), hi - lo
     ws = [(pt([Q(c) for c in reversed(num)]), pt([Q(c) for c in reversed(den)])) for num, den in cert["rational_weights"]]
     com = plcm([d for _, d in ws])
@@ -205,7 +199,17 @@ def check_fixed(name: str, cert: dict, lo: Q, hi: Q, rho: Q) -> None:
                     m_poly[r][c] = pa(m_poly[r][c], pm([Q(0), v1], ws_i))
 
     req(all(not fp_ for fp_ in f_poly), f"{name}: f_poly != 0")
-    keep = [i for i in range(dim) if i != n + 1]
+    # The tight orbit gives a kernel vector (A_n, 0^n, 1^n, 0).
+    a_n = [1 + (n - 1) * lo, (n - 1) * dl]
+    for row in m_poly:
+        residual = pm(row[0], a_n)
+        for entry in row[n + 1:2 * n + 1]:
+            residual = pa(residual, entry)
+        req(not residual, f"{name}: equality kernel failed")
+    if eliminate_initial_point:
+        req(min(a_n[0], sum(a_n)) > 0, f"{name}: vanishing initial coordinate")
+    omitted = 0 if eliminate_initial_point else n + 1
+    keep = [i for i in range(dim) if i != omitted]
     rd = len(keep)
     mr = [[m_poly[i][j] for j in keep] for i in keep]
     d = max(0, *(len(mr[r][c]) - 1 for r in range(rd) for c in range(rd) if mr[r][c]))
@@ -216,19 +220,12 @@ def check_fixed(name: str, cert: dict, lo: Q, hi: Q, rho: Q) -> None:
 
 
 # --- Local potential Positivstellensatz -> LDL^T check ---
-U_OVER = [
-    [[Q(-1, 2), Q(0)], [Q(0), Q(0)]], [[Q(-1, 8), Q(0)], [Q(0), Q(0)]], [[Q(7, 8), Q(0)], [Q(0), Q(1, 2)]],
-    [[Q(-23, 8), Q(0)], [Q(3, 2), Q(0)]], [[Q(2), Q(0)], [Q(-3, 8), Q(0)]], [[Q(-15, 8), Q(0)], [Q(3, 8), Q(0)]],
-    [[Q(17, 4), Q(0)], [Q(0), Q(0)]],
-]
-FVAL_SHARED = [[[Q(0), Q(0)], [Q(-1, 2), Q(1)]], [[Q(0), Q(0)], [Q(1, 2), Q(0)]], [[Q(0), Q(0)], [Q(0), Q(-1)]]]
 FVAL_ZERO = [[[Q(0), Q(0)], [Q(0), Q(0)]] for _ in range(3)]
 
 
-def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q(0), ng: Q = Q(0), *,
-               ig: bool = False, coeff=None, fval=FVAL_ZERO, t0: int = 1, ret: int = 1, omit_y1: bool = False,
-               corrected_gw: Q | None = None) -> None:
-    n = base if kind in ("startup", "corrected") else {"terminal": 1, "descent": 2, "bridge": 2}[kind]
+def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, *,
+               coeff, ig: bool = True, fval=FVAL_ZERO, t0: int = 1, omit_y1: bool = False) -> None:
+    n = base if kind == "startup" else {"terminal": 1, "descent": 2}[kind]
     dim, nv, sq = 3 * n + 2, 3 * n + 1, Q(1) / (4 * rho)
     eb = lambda m, i: [Q(int(j == i)) for j in range(m)]
     va = lambda a, b, s=1: [x + s * y for x, y in zip(a, b, strict=True)]
@@ -271,7 +268,6 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
                 A1 = ma([[Q(0)] * dim for _ in range(dim)], Q(-1), sym(gr, va(xl1, xr1, -1)))
                 rows.append((f"{knd}:{ln}:{rn}", va(fl, fr, -1), A0, A1))
 
-    cf = U_OVER if coeff is None else coeff
     def eval_u(st, kv):
         wn0, wn1 = st["wn"]
         d, b, v = st["d"], st["b"], st["v"]
@@ -287,8 +283,8 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
                  (ma([[Q(0)] * dim for _ in range(dim)], Q(2), sym(d, v)), None),
                  (out(b, b), None), (ma([[Q(0)] * dim for _ in range(dim)], Q(2), sym(b, v)), None), (out(v, v), None)]
         for m_i, (M0, M1) in enumerate(feats):
-            l0 = cf[m_i][0][0] + kv * cf[m_i][1][0]
-            l1 = cf[m_i][0][1] + kv * cf[m_i][1][1]
+            l0 = coeff[m_i][0][0] + kv * coeff[m_i][1][0]
+            l1 = coeff[m_i][0][1] + kv * coeff[m_i][1][1]
             s0, s1 = l0 + l1 * lo, l1 * (hi - lo)
             A[0], A[1] = ma(A[0], s0, M0), ma(A[1], s1, M0)
             if M1 is not None:
@@ -299,57 +295,38 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
         return F, A
 
     def tgt(t_v):
-        if kind == "corrected":
-            st, (w0, w1) = sts[-1], sts[-2]["wn"]
-            t_c, dt_c = (n - 1) * lo, (n - 1) * (hi - lo)
-            hv = va(va(vs(Q(2), st["h"]), st["fy"], -1), st["fx"])
-            f = {0: vs(t_c, hv), 1: vs(dt_c, hv), 2: [Q(0)] * nv}
-            m = {0: out(w0, w0), 1: [[2 * x for x in r] for r in sym(w0, w1)], 2: out(w1, w1)}
-            dd = out(st["d"], st["d"])
-            for j, c in enumerate((t_c * (t_c + 2), 2 * (t_c + 1) * dt_c, dt_c * dt_c)):
-                m[j] = ma(m[j], c, dd)
-            gv = va(st["b"], st["v"], -1)
-            for j, c in enumerate((t_c, dt_c)):
-                m[j] = ma(m[j], -corrected_gw * c, out(gv, gv))
-            return f, m
         if kind == "terminal":
             kv = t0 + t_v
             f, m = eval_u(sts[0], kv)
-            if dg:
-                gv = va(sts[0]["b"], sts[0]["v"], -1)
-                m[0] = ma(m[0], dg, out(gv, gv))
             for j, c in enumerate((4 * (1 + (kv - 1) * lo), 4 * (kv - 1) * (hi - lo))):
                 f[j] = va(f[j], vs(c, sts[0]["h"]), -1)
             return f, m
         f, m = eval_u(sts[0] if kind != "startup" else sts[-1], base + t_v)
-        if dg:
-            gv = va((sts[0] if kind != "startup" else sts[-1])["b"], (sts[0] if kind != "startup" else sts[-1])["v"], -1)
-            m[0] = ma(m[0], dg, out(gv, gv))
         if kind == "startup":
             return f, m
         g, p = eval_u(sts[1], base + t_v + 1)
-        del_n = ng if kind == "bridge" else dg
-        if del_n:
-            gv = va(sts[1]["b"], sts[1]["v"], -1)
-            p[0] = ma(p[0], del_n, out(gv, gv))
         return {j: va(v, g[j], -1) for j, v in f.items()}, {j: ma(v, Q(-1), p[j]) for j, v in m.items()}
 
-    if kind in ("startup", "corrected"):
+    if kind == "startup":
         f, m = tgt(0)
         ew = eb(dim, 0)
         m[0] = ma(m[0], Q(-1), out(ew, ew))
-        ix = ([0, *range(1, n + 1), *range(n + 2, 2 * n + 2)] if kind == "corrected"
-              else [*range(n + 2), *range(3 * n + 2 - ret, 3 * n + 2), *range(n + 2, 2 * n + 2)])
-        fv = ([*range(n), *range(2 * n + 1, 3 * n + 1)] if kind == "corrected"
-              else [*range(n + 1), *range(2 * n + 1 - ret, 2 * n + 1), *range(2 * n + 1, 3 * n + 1)])
+        ix = [*range(n + 2), 3*n + 1, *range(n + 2, 2*n + 2)]
+        fv = [*range(n + 1), 2*n, *range(2*n + 1, 3*n + 1)]
+        # Project only after checking that every retained slack and the target
+        # have zero coefficients outside the retained coordinates.
+        excluded = set(range(dim)) - set(ix)
+        def supported(vec, mat):
+            return (all(not x for i, x in enumerate(vec) if i not in fv)
+                    and all(not any(mat[i]) for i in excluded))
+        req(all(supported(f[j], m[j]) for j in f), "startup: target support")
+        req(all(supported(v, b) and supported(v, c) for name, v, b, c in rows
+                if name in cert["row_names"]), "startup: slack support")
         rows = [(s, [v[j] for j in fv], [[b[r][c] for c in ix] for r in ix], [[c[r][j2] for j2 in ix] for r in ix])
                 for s, v, b, c in rows if s in cert["row_names"]]
         F = {(0, j): [Q(-1) * v[i] for i in fv] for j, v in f.items()}
         A = {(0, j): [[Q(-1) * m[j][r][c] for c in ix] for r in ix] for j in m}
         dim, nv = len(ix), len(fv)
-    elif kind == "bridge":
-        f, m = tgt(0)
-        F, A = {(0, j): v for j, v in f.items()}, {(0, j): v for j, v in m.items()}
     else:
         vs_t = [tgt(t) for t in range(4)]
         F, A = {}, {}
@@ -364,9 +341,14 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
             req(all(A[(0, b)][i][j] + 3 * A[(1, b)][i][j] + 9 * A[(2, b)][i][j] == m3[i][j] for i in range(dim) for j in range(dim)), f"{kind}: deg_t>2")
 
     deg_t = cert["deg_t"]
+    req(deg_t == (0 if kind == "startup" else 2), f"{kind}: polynomial degree")
     ws = [Q(w) for w in cert["weights"]]
+    req(len(ws) == 2*(deg_t+1)*len(rows), f"{kind}: weight count")
     req(cert["row_names"] == [r[0] for r in rows] and all(w >= 0 for w in ws), f"{kind}: bad weights")
     mats = {bn: [[Q(x) for x in r] for r in m] for bn, m in cert["matrices"].items()}
+    blocks = {"M0": 2, "Ms": 1} if deg_t == 0 else {"M0": 4, "Mt": 2, "Ms": 2, "Mts": 1}
+    req(mats.keys() == blocks.keys() and all(len(mats[k]) == dim*v for k, v in blocks.items()),
+        f"{kind}: Gram block dimensions")
     for bn, mat in mats.items():
         ldlt(mat, f"{kind}[{lo},{hi}]@{base}:{bn}")
 
@@ -375,6 +357,7 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
     for a in range(deg_t + 1):
         rf0, rf1 = F[(a, 0)][:], F[(a, 1)][:]
         q0, q1, q2 = [r[:] for r in A[(a, 0)]], [r[:] for r in A[(a, 1)]], [r[:] for r in A[(a, 2)]]
+        req(not any(F[(a, 2)]), f"{kind}: quadratic function balance")
         for i, (_, rf, rA0, rA1) in enumerate(rows):
             mu0, mu1 = ws[(a * 2) * n_rows + i], ws[(a * 2 + 1) * n_rows + i]
             if mu0:
@@ -399,115 +382,47 @@ def check_link(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict, dg: Q = Q
 
 
 def replay_all() -> None:
-    t0 = time.perf_counter()
-    load = lambda fn: json.loads((CERT_DIR / fn).read_bytes().decode("utf-8"))
-    print("=== Standalone Micro-Kernel Replay (Zero External Libraries) ===")
-
-    # 1. Certificate bundles 01..08
-    c1 = load("01_interval_1_3_to_2_3.json")
-    for ls, hs, knd, ns in [("1/3", "1/2", "direct", range(2, 8)), ("1/2", "2/3", "direct", range(2, 6)),
-                            ("1/2", "2/3", "scaled", [6, 7]), ("1/3", "2/3", "scaled", [8, 9, 10])]:
-        for n in ns:
-            key = f"{knd},11/6,{ls},{hs},{n}"
-            check_fixed(f"N{n}", c1[key], Q(ls), Q(hs), Q(11, 6)) if knd == "direct" else check_link(Q(11, 6), Q(ls), Q(hs), n, "corrected", c1[key], corrected_gw=Q(6, 11))
-
-    c2 = load("02_interval_2_3_to_7_9.json")
-    for n in range(2, 6):
-        check_fixed(f"N{n}", c2[f"direct,11/6,2/3,7/9,{n}"], Q(2, 3), Q(7, 9), Q(11, 6))
-    check_link(Q(11, 6), Q(2, 3), Q(7, 9), 6, "corrected", c2["shifted,11/6,2/3,7/9,6"], corrected_gw=Q(24, 55))
-
-    c3, c4 = load("03_interval_7_9_to_1_prefix.json"), load("04_interval_7_9_to_1_tail.json")
-    for n in range(2, 10):
-        ends = [Q(7, 9), Q(8, 9), Q(1)] if n < 9 else [Q(7, 9), Q(5, 6), Q(8, 9), Q(17, 18), Q(1)]
-        for lo, hi, cert in zip(ends[:-1], ends[1:], c3[f"N{n}"], strict=True):
-            check_fixed(f"N{n}", cert, lo, hi, Q(373, 204))
-    for cell in c4["cells"]:
-        lo, hi, tail = Q(cell["lo"]), Q(cell["hi"]), cell["tail"]
-        cf = [[[Q(x) for x in pair] for pair in feat] for feat in cell["coefficients"]]
-        d = Q(cell["startup"]["delta"])
-        check_link(Q(373, 204), lo, hi, 10, "startup", cell["startup"]["cert"], d, ig=cell["startup"]["include_g_minimum"], coeff=cf, fval=FVAL_SHARED, ret=cell["startup"]["retained"])
-        for k in range(10, tail):
-            st = cell["bridges"][str(k)]
-            nd = Q(st["next_delta"])
-            check_link(Q(373, 204), lo, hi, k, "bridge", st["cert"], d, nd, coeff=cf, fval=FVAL_SHARED, omit_y1=True)
-            d = nd
-        check_link(Q(373, 204), lo, hi, tail, "descent", cell["descent"], coeff=cf, fval=FVAL_SHARED, omit_y1=True)
-        check_link(Q(373, 204), lo, hi, 10, "terminal", cell["terminal"], coeff=cf, fval=FVAL_SHARED, t0=10)
-
-    c5 = load("05_interval_1_to_6_5.json")
-    for n in range(2, 6):
-        check_fixed(f"N{n}", c5[f"direct-{n}"], Q(1), Q(6, 5), Q(11, 6))
-    for knd, n in (("startup", 6), ("descent", 6), ("terminal", 1)):
-        check_link(Q(11, 6), Q(1), Q(6, 5), n, knd, c5[f"{knd}-{n}"])
-
-    c6 = load("06_interval_6_5_to_7_5.json")
-    for ls, hs, knd, ns in [("6/5", "7/5", "direct", range(2, 6)), ("6/5", "7/5", "startup", [6]), ("13/10", "7/5", "startup", [7]),
-                            ("27/20", "7/5", "startup", [8]), ("6/5", "13/10", "descent", [6]), ("13/10", "27/20", "descent", [7]),
-                            ("6/5", "7/5", "descent", [8]), ("6/5", "7/5", "terminal", [1])]:
-        for n in ns:
-            cert = c6[f"{knd},11/6,{ls},{hs},{n}"]
-            check_fixed(f"N{n}", cert, Q(ls), Q(hs), Q(11, 6)) if knd == "direct" else check_link(Q(11, 6), Q(ls), Q(hs), n, knd, cert)
-
-    c7, c8 = load("07_interval_7_5_to_phi_base.json"), load("08_interval_7_5_to_phi_split.json")
-    check_fixed("N2", c7["N2"], Q(7, 5), Q(37, 25), Q(373, 204))
-    for n in (3, 4, 5):
-        check_fixed(f"N{n}", c7[f"N{n}"], Q(7, 5), Q(81, 50), Q(373, 204))
-    for n in (6, 7):
-        for (l, r), cert in zip([(Q(7, 5), Q(3, 2)), (Q(3, 2), Q(81, 50))], c7[f"N{n}"], strict=True):
-            check_fixed(f"N{n}", cert, l, r, Q(373, 204))
-    check_link(Q(373, 204), Q(7, 5), Q(81, 50), 1, "terminal", c7["terminal"])
-    check_link(Q(373, 204), Q(7, 5), Q(81, 50), 64, "descent", c7["descent"])
-    for k in range(63, 44, -1):
-        check_link(Q(373, 204), Q(7, 5), Q(81, 50), k, "bridge", c7["bridge"][str(k)]["cert"])
-    for n, ends in [(8, [Q(7, 5), Q(3, 2), Q(81, 50)]), (9, [Q(7, 5), Q(3, 2), Q(39, 25), Q(81, 50)])]:
-        for l, r, cert in zip(ends[:-1], ends[1:], c8[f"N{n}"], strict=True):
-            check_fixed(f"N{n}", cert, l, r, Q(373, 204))
-    for cell in c8["cells"]:
-        lo, hi, d = Q(cell["lo"]), Q(cell["hi"]), Q(0)
-        for k in range(44, 9, -1):
-            st = cell["links"][str(k)]
-            req(Q(st["next_delta"]) == d, f"[{lo},{hi}] k={k} delta chain")
-            cur = Q(st["delta"])
-            check_link(Q(373, 204), lo, hi, k, "bridge", st["cert"], cur, d, ig=True)
-            d = cur
-        check_link(Q(373, 204), lo, hi, 10, "startup", cell["startup"]["cert"], d, ig=True, ret=1)
-
-    # 2. Star-startup 33 quadratic Bernstein intervals (pure LDL^T)
-    def star_mat(n: int, lam: Q) -> list[list[Q]]:
-        k, dim, rho = n - 1, 2 * n, Q(64, 35)
-        M = [[Q(0) for _ in range(dim)] for _ in range(dim)]
-        for i in range(n):
-            M[i][i] = (Q(1) if i < k else Q(k - 1)) / rho
-            M[n + i][n + i] = 2 - lam if i < k else -k * (2 + k * lam)
-        def sa(l, r):
-            for h, a in l.items():
-                for j, b in r.items():
-                    M[h][j] += a * b / 2
-                    M[j][h] += a * b / 2
-        for i in range(k):
-            p = {n + j: lam for j in range(i, k)}
-            p.update({i: Q(-1), k: Q(1)})
-            yd = dict(p)
-            yd[n + i] -= 1
-            yd[n + k] = Q(1)
-            bf, bg = Q(2 * i, k - i), Q(2 * i, k - i) + Q(2) / ((k - i) * lam)
-            sa({k: 2 + bf, i: -bf}, p)
-            sa({n + k: 2 + bg, k: -(2 + bg), n + i: -bg, i: bg}, yd)
-            sa({i: (1 + bf) / rho, k: -(1 + bf) / rho}, {i: Q(1), k: Q(-1)})
-        return [[lam * x for x in row[:-1]] for row in M[:-1]]
-
-    for n in range(9, 43):
-        lo_n, hi_n = Q(3, n), min(Q(1, 3), Q(3, n - 1))
-        L = star_mat(n, lo_n)
-        req(ldlt(L, f"star@{n}:L") == len(L), f"star@{n}:L rank")
-        if lo_n < hi_n:
-            R, M = star_mat(n, hi_n), star_mat(n, (lo_n + hi_n) / 2)
-            C = [[2 * m - (a + b) / 2 for a, b, m in zip(lr, rr, mr)] for lr, rr, mr in zip(L, R, M)]
-            req(ldlt(C, f"star@{n}:C") == len(C) and ldlt(R, f"star@{n}:R") == len(R), f"star@{n} rank")
-        STATS["certs"] += 1
-
-    dt = time.perf_counter() - t0
-    print(f"Verified {STATS['certs']} certificates, {STATS['matrices']} PSD matrices, {STATS['pivots']} exact pivots via pure LDL^T in {dt:.2f}s.")
+    started = time.perf_counter()
+    STATS.update(certs=0, matrices=0)
+    rho = Q(373, 204)
+    for filename, lo, hi, start in (
+        ("01_underrelaxed_1_3_to_1.json", Q(1, 3), Q(1), 8),
+        ("02_overrelaxed_1_to_phi.json", Q(1), Q(81, 50), 7),
+    ):
+        bundle = json.loads((CERT_DIR / filename).read_bytes())
+        names = [f"N{n}" for n in range(3, start)]
+        req(set(bundle) == {*names, "startup", "descent", "terminal"}, f"{filename}: inventory")
+        for name in names:
+            check_fixed(name, bundle[name], lo, hi, rho, eliminate_initial_point=True)
+        if start == 8:
+            # Each feature has (constant, lambda slope) for k^0 and k^1.
+            c0 = [(-36, 0), (8, -24), (0, 184), (0, -520), (4, 360), (-2, -498), (263, 459)]
+            c1 = [(0, 0), (0, 0), (0, 2), (0, 110), (1, -36), (19, 36), (232, -123)]
+            coeff = [[(Q(a,128), Q(b,128)), (Q(c,64), Q(d,64))]
+                     for (a,b), (c,d) in zip(c0, c1, strict=True)]
+            alpha = Q(5, 16)
+            shifts = [((0, 0), (-alpha, 1)), ((0, 0), (alpha, 0)), ((0, 0), (0, -1))]
+            terminal = 8
+        else:
+            # Interpolate the two endpoint vectors separately at each order in k.
+            left = [(-64,0), (0,0), (0,0), (-443,139), (101,-26), (-159,26), (1091,-200)]
+            right = [(-64,0), (-19,0), (0,0), (-525,197), (149,-25), (-109,25), (1760,-337)]
+            coeff = []
+            for lhs, rhs in zip(left, right, strict=True):
+                feature = []
+                for a, b in zip(lhs, rhs, strict=True):
+                    slope = Q(b-a, 64)/(hi-lo)
+                    feature.append((Q(a,64)-lo*slope, slope))
+                coeff.append(feature)
+            shifts, terminal = FVAL_ZERO, 1
+        for kind in ("startup", "descent", "terminal"):
+            base = terminal if kind == "terminal" else start
+            check_link(rho, lo, hi, base, kind, bundle[kind], coeff=coeff, fval=shifts,
+                       t0=terminal, omit_y1=start == 8 and kind == "descent")
+        print(f"{filename}: verified {len(bundle)} certificates")
+    req(STATS["certs"] == 15, "incomplete certificate replay")
+    print(f"Verified {STATS['certs']} certificates and {STATS['matrices']} PSD matrices "
+          f"by exact LDL^T in {time.perf_counter()-started:.2f}s.")
 
 
 if __name__ == "__main__":

@@ -20,54 +20,37 @@ import sys
 if hasattr(sys, "set_int_max_str_digits") and 0 < sys.get_int_max_str_digits() < 20000:
     sys.set_int_max_str_digits(20000)
 
+from verifier import overrelaxed_and_corner as over, underrelaxed_mid_and_gap as under
 from verifier.bernstein_core import verify_one_step_theorem
+from verifier.two_step import verify_two_step_theorem
 from verifier.concrete_orbits import verify_all_concrete_orbits_and_faults
-from verifier.overrelaxed_and_corner import verify_all_overrelaxed_and_corner
 from verifier.rational_core import require
-from verifier.small_relaxation import verify_all_small_relaxation
-from verifier.underrelaxed_mid_and_gap import verify_all_underrelaxed_mid_and_gap
+from verifier.small_relaxation import RHO as SMALL_RHO, verify_all_small_relaxation
 
 ROOT = Path(__file__).resolve().parent
 SUMMARY_PATH = ROOT / "audit_summary.json"
 
 
 def verify_global_partition_stitch() -> dict:
-    """Meta-verify that the 11 lambda regimes tile (0, (1+sqrt(5))/2] seamlessly above r_* = 2*sqrt(2)-1."""
-    # Exact rational chain of interior knots from 0 to 7/5, followed by [7/5, phi].
-    knots = [
-        Q(0),
-        Q(1, 64),
-        Q(1, 20),
-        Q(1, 14),
-        Q(1, 3),
-        Q(2, 3),
-        Q(7, 9),
-        Q(8, 9),
-        Q(1),
-        Q(6, 5),
-        Q(7, 5),
-    ]
-    for prev_k, next_k in zip(knots[:-1], knots[1:], strict=True):
-        require(prev_k < next_k, f"Partition knot order violated: {prev_k} >= {next_k}")
-
-    # Every rational stepsize cap used across Regimes 1..11 strictly exceeds r_* = 2*sqrt(2) - 1:
-    # r > 2*sqrt(2) - 1  <=>  (1 + r)^2 > 8  for r > 0.
-    rational_caps = [Q(64, 35), Q(11, 6), Q(373, 204)]
+    """Check the three contiguous intervals and both irrational endpoints."""
+    require(0 < under.LOW == Q(1, 3) < under.HIGH == over.LOW == 1, "interval stitch")
+    require(under.RHO == over.RHO == Q(373, 204), "matrix certificate cap")
+    rational_caps = [SMALL_RHO, Q(11, 6), under.RHO]
     cap_margins = {}
     for rho in rational_caps:
         margin = (1 + rho) ** 2 - 8
         require(rho > 0 and margin > 0, f"Stepsize cap {rho} fails (1 + rho)^2 > 8")
         cap_margins[str(rho)] = f"(1 + {rho})^2 - 8 = {margin}"
 
-    # Verify golden-ratio bracketing 7/5 < 37/25 < phi < 81/50 < 5/3.
-    require(Q(7, 5) < Q(37, 25) < Q(81, 50) < Q(5, 3), "Corner knot ordering failed")
-    require((2 * Q(37, 25) - 1) ** 2 < 5 < (2 * Q(81, 50) - 1) ** 2, "Golden ratio bracketing failed")
+    require(1 < Q(8,5) < over.HIGH == Q(81,50) < 2, "golden bracket ordering")
+    require((2*Q(8,5)-1)**2 < 5 < (2*over.HIGH-1)**2, "golden ratio bracketing")
 
     return {
         "domain_gamma_L": "(0, 2*sqrt(2) - 1]",
         "domain_lambda": "(0, (1 + sqrt(5))/2]",
         "horizons": "all integers N >= 1",
-        "interior_rational_knots": [str(k) for k in knots],
+        "intervals": ["(0,1/3]", "[1/3,1]", "[1,phi]"],
+        "golden_bracket": ["8/5", "81/50"],
         "rational_cap_margins_over_8": cap_margins,
     }
 
@@ -76,17 +59,18 @@ def run_all(*, write_summary: bool = True) -> dict:
     print("[1/6] Verifying global parameter partition & stepsize cap margins...", flush=True)
     stitch = verify_global_partition_stitch()
 
-    print("[2/6] Verifying N = 1 universal symbolic identity & 2D sharpness...", flush=True)
+    print("[2/6] Verifying the global one-step and two-step theorems...", flush=True)
     one_step = verify_one_step_theorem()
+    two_step = verify_two_step_theorem()
 
-    print("[3/6] Verifying small under-relaxation (0, 1/3] envelopes & star-startup...", flush=True)
+    print("[3/6] Verifying (0, 1/3]: prefix rows, scalar star startup and analytic tail...", flush=True)
     small_rel = verify_all_small_relaxation()
 
-    print("[4/6] Verifying mid under-relaxation & final gap [1/3, 1]...", flush=True)
-    mid_and_gap = verify_all_underrelaxed_mid_and_gap()
+    print("[4/6] Replaying 8 certificates on [1/3, 1]...", flush=True)
+    mid_and_gap = under.verify_all_underrelaxed_mid_and_gap()
 
-    print("[5/6] Verifying over-relaxation & golden-ratio corner [1, (1+sqrt(5))/2]...", flush=True)
-    over_and_corner = verify_all_overrelaxed_and_corner()
+    print("[5/6] Replaying 7 certificates for [1, phi]...", flush=True)
+    over_and_corner = over.verify_all_overrelaxed_and_corner()
 
     print("[6/6] Verifying sharpness fixtures, counterexamples, kink trajectories & fault tests...", flush=True)
     concrete = verify_all_concrete_orbits_and_faults()
@@ -97,6 +81,8 @@ def run_all(*, write_summary: bool = True) -> dict:
         "verification_method": "Pure Python stdlib exact rational arithmetic (fractions.Fraction) and pivoted LDL^T; zero external dependencies and zero floating-point tolerances",
         "global_partition": stitch,
         "N_equals_1": one_step,
+        "N_equals_2": two_step,
+        "matrix_certificates": mid_and_gap["certificate_count"] + over_and_corner["certificate_count"],
         "regimes_0_to_1_3": small_rel,
         "regimes_1_3_to_1": mid_and_gap,
         "regimes_1_to_phi": over_and_corner,

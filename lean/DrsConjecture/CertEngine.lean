@@ -1,6 +1,5 @@
 import DrsConjecture.IntLdlt
 import DrsConjecture.Normalization
-import DrsConjecture.TailDeterminant
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -702,6 +701,9 @@ structure FixedCertData where
   degM : ℕ
   comS : Array ℤ
   rows : Array FixedRow
+  eliminateInitialPoint : Bool := false
+
+def fixedPivot (c : FixedCertData) := if c.eliminateInitialPoint then 0 else c.n + 1
 
 /-- Function-value residual coefficient at slot `j` and `s`-power `k` (scaled by `4 * rhoN * loD`). -/
 def fixedFPolyEntry (c : FixedCertData) (j k : ℕ) : ℤ :=
@@ -755,14 +757,14 @@ theorem fixedMatEntry_symm (c : FixedCertData) (r col k : ℕ) :
       rw [rowMat0_symm, rowMat1_symm]
   exact hsum c.rows.size
 
-/-- Index skipping `n + 1` (matches `Fin.succAbove ⟨n + 1, _⟩`). -/
+/-- Index skipping the selected equality-kernel coordinate. -/
 def skipIdx (skip i : ℕ) : ℕ :=
   if i < skip then i else i + 1
 
-/-- Unscaled integer Bernstein control matrix entry `B_j[r, col]` for reduced `M` (dropping `n + 1`). -/
+/-- Unscaled integer Bernstein control matrix entry `B_j[r, col]` for reduced `M`. -/
 def fixedBernEntry (c : FixedCertData) (j r col : ℕ) : ℤ :=
-  let rr := skipIdx (c.n + 1) r
-  let cc := skipIdx (c.n + 1) col
+  let rr := skipIdx (fixedPivot c) r
+  let cc := skipIdx (fixedPivot c) col
   sumUpTo (j + 1) fun k => fixedMatEntry c rr cc k * (Nat.choose (c.degM - k) (j - k) : ℤ)
 
 /-- Materialize `B_j` as a flat `Array ℤ` for fast `bareissPsdCheck`. -/
@@ -797,7 +799,8 @@ def checkFixedCert (c : FixedCertData) : Bool :=
   let dim := 2 * c.n + 2
   let nv := 2 * c.n + 1
   let rdim := 2 * c.n + 1
-  decide (1 ≤ c.n) &&
+  decide ((c.eliminateInitialPoint = true →
+    0 < fixedKer0 c 0 ∧ 0 < fixedKer0 c 0 + fixedKer1 c 0) ∧ 1 ≤ c.n) &&
   decide (0 < c.loD) &&
   decide (0 < c.dlN) &&
   decide (0 < c.rhoN) &&
@@ -883,7 +886,7 @@ theorem fixedCert_sound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
   -- Unpack all checked conditions from `hc`
   unfold checkFixedCert at hc
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-  rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hn1, hloD⟩, hdlN⟩, hrhoN⟩, hrhoD⟩, hdegCom⟩, hdegW⟩, hcomSz⟩, hcomPos⟩, hrowsOk⟩, hfBal⟩, hkerOk⟩, hbernOk⟩
+  rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hends, hn1⟩, hloD⟩, hdlN⟩, hrhoN⟩, hrhoD⟩, hdegCom⟩, hdegW⟩, hcomSz⟩, hcomPos⟩, hrowsOk⟩, hfBal⟩, hkerOk⟩, hbernOk⟩
   rw [allBelow_iff] at hrowsOk hfBal hkerOk hbernOk
   have hloD_pos : (0 : ℝ) < (c.loD : ℝ) := by exact_mod_cast hloD
   have hdlN_pos : (0 : ℝ) < (c.dlN : ℝ) := by exact_mod_cast hdlN
@@ -1020,22 +1023,38 @@ theorem fixedCert_sound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
             simp [hk1, hk2]
         rw [← hlhs, mul_div_cancel_right₀ _ (ne_of_gt hloD_pos)]
       rw [hexp, h0, zero_div]
-    let idxDrop : Fin dim := ⟨c.n + 1, by omega⟩
-    have hidx_one : kerR idxDrop = 1 := by
-      dsimp only [kerR, fixedKer0, fixedKer1, idxDrop]
-      have h2 : c.n + 1 ≤ c.n + 1 ∧ c.n + 1 < 2 * c.n + 1 := by omega
-      simp [h2, ne_of_gt hloD_pos]
-    have hred := gramQuad_eq_reduced_of_nullvec M_eval hsym kerR hker idxDrop hidx_one u
+    let idxDrop : Fin dim := ⟨fixedPivot c, by unfold fixedPivot; split <;> omega⟩
+    have hpivot : 0 < kerR idxDrop := by
+      cases he : c.eliminateInitialPoint with
+      | false =>
+        have h2 : c.n < 2 * c.n := by omega
+        simp [kerR, idxDrop, fixedPivot, he, fixedKer0, fixedKer1, h2, ne_of_gt hloD_pos]
+      | true =>
+        obtain ⟨h0, h1⟩ := hends he
+        have hleft : (0:ℝ) < (fixedKer0 c 0 : ℝ) := by exact_mod_cast h0
+        have hright : (0:ℝ) < (fixedKer0 c 0 : ℝ) + (fixedKer1 c 0 : ℝ) := by
+          exact_mod_cast h1
+        change 0 < ((fixedKer0 c (fixedPivot c) : ℝ) + s * fixedKer1 c (fixedPivot c)) / c.loD
+        simp only [fixedPivot, he, ↓reduceIte]
+        apply div_pos _ hloD_pos
+        by_cases h : 0 ≤ (fixedKer1 c 0 : ℝ)
+        · linarith [mul_nonneg hs0 h]
+        · nlinarith [mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hs1) (le_of_not_ge h)]
+    let normalized := fun i => kerR i / kerR idxDrop
+    have hnull r : ∑ col : Fin dim, M_eval r col * normalized col = 0 := by
+      simp only [normalized, ← mul_div_assoc, ← Finset.sum_div, hker, zero_div]
+    have hred := gramQuad_eq_reduced_of_nullvec M_eval hsym normalized hnull idxDrop
+      (div_self hpivot.ne') u
     rw [hred]
-    have hsucc : ∀ i : Fin rdim, (idxDrop.succAbove i).val = skipIdx (c.n + 1) i.val := by
+    have hsucc : ∀ i : Fin rdim, (idxDrop.succAbove i).val = skipIdx (fixedPivot c) i.val := by
       intro i
       unfold Fin.succAbove skipIdx
       by_cases h : i.castSucc < idxDrop
-      · have hlt : i.val < c.n + 1 := h
+      · have hlt : i.val < fixedPivot c := h
         simp [h, hlt]
-      · have hge : ¬ (i.val < c.n + 1) := h
+      · have hge : ¬ (i.val < fixedPivot c) := h
         simp [h, hge]
-    let v : Fin rdim → H := fun i => u (idxDrop.succAbove i) - kerR (idxDrop.succAbove i) • u idxDrop
+    let v : Fin rdim → H := fun i => u (idxDrop.succAbove i) - normalized (idxDrop.succAbove i) • u idxDrop
     let M_red (k : Fin (c.degM + 1)) (r col : Fin rdim) : ℝ :=
       M_full k (idxDrop.succAbove r) (idxDrop.succAbove col)
     have hpull_s : gramQuad (fun r col : Fin rdim => M_eval (idxDrop.succAbove r) (idxDrop.succAbove col)) v
@@ -1439,688 +1458,17 @@ theorem fixedCert_sound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
     nonneg_of_mul_nonneg_right hprod_nn (mul_pos hsRow_pos hcom_pos)
   linarith
 
+/-- Eliminate the initial iterate using the verified positive affine kernel coordinate. -/
+theorem fixedCert_initialPoint_sound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (c : FixedCertData) (hc : checkFixedCert { c with eliminateInitialPoint := true } = true)
+    (C : CanonicalDrs H)
+    (hr : C.r = (c.rhoN : ℝ) / (c.rhoD : ℝ))
+    (hlo : (c.loN : ℝ) / (c.loD : ℝ) ≤ C.lam)
+    (hhi : C.lam ≤ ((c.loN + c.dlN : ℤ) : ℝ) / (c.loD : ℝ)) :
+    4 * (1 + ((c.n - 1 : ℕ) : ℝ) * C.lam) * (C.f (C.y (c.n - 1)) + C.g (C.y (c.n - 1)))
+      ≤ ‖C.w 0‖ ^ 2 :=
+  fixedCert_sound { c with eliminateInitialPoint := true } hc C hr hlo hhi
+
 end FixedHorizonEngine
-
-/-! ## Part 2: `deg_t = 0` Corrected Startup Certificate Engine (`V_pot` / `W_pot`) -/
-
-section CorrectedStartupEngine
-
-structure LinkRow where
-  isF : Bool
-  idxI : ℕ
-  idxJ : ℕ
-  mu0 : ℤ
-  mu1 : ℤ
-
-/-- Fast parser packing flat 5-tuples `(isF_01, idxI, idxJ, mu0, mu1)` from a string literal
-into `Array LinkRow`. Elaborates as a single string literal AST node. -/
-def parseLinkRows (s : String) : Array LinkRow :=
-  let a := parseIntArray s
-  let n := a.size / 5
-  Id.run do
-    let mut out := Array.mkEmpty n
-    for i in [:n] do
-      let base := 5 * i
-      let isF := arrGetInt a base != 0
-      let idxI := (arrGetInt a (base + 1)).toNat
-      let idxJ := (arrGetInt a (base + 2)).toNat
-      let mu0 := arrGetInt a (base + 3)
-      let mu1 := arrGetInt a (base + 4)
-      out := out.push ⟨isF, idxI, idxJ, mu0, mu1⟩
-    return out
-
-structure CorrectedCertData where
-  n : ℕ
-  ka : ℕ
-  loN : ℤ
-  dlN : ℤ
-  loD : ℤ
-  rhoN : ℤ
-  rhoD : ℤ
-  Sw : ℤ
-  SM : ℤ
-  rows : Array LinkRow
-  M0 : Array ℤ
-  Ms : Array ℤ
-
-/-- Function-value balance residual at slot `j` for `s^0` (`b = 0`) or `s^1` (`b = 1`). -/
-def corrFBalEntry (c : CorrectedCertData) (b j : ℕ) : ℤ :=
-  let m := c.n - 1
-  let sBase := 4 * c.rhoN * c.loD * c.loD
-  let tgt :=
-    if j = m ∨ j = c.n + m then
-      let coef := if b = 0 then c.loN else c.dlN
-      (-4 * c.rhoN * c.loD * (m : ℤ) * coef) * c.Sw
-    else 0
-  let sub := sumUpTo c.rows.size fun rIdx =>
-    let rw := c.rows.getD rIdx ⟨true, 0, 0, 0, 0⟩
-    let w := if b = 0 then rw.mu0 else rw.mu1 - rw.mu0
-    w * sBase * rowFvDiff c.n rw.isF rw.idxI rw.idxJ j
-  tgt - sub
-
-/-- Residual Gram matrix entry `Q_b[r, col]` (`b ∈ {0, 1, 2}`, scaled by `S_base * Sw`). -/
-def corrQEntry (c : CorrectedCertData) (b r col : ℕ) : ℤ :=
-  let m := c.n - 1
-  let sBase := 4 * c.rhoN * c.loD * c.loD
-  let dr : ℤ := if r = 1 + m ∨ r = 1 + c.n + m then 1 else 0
-  let dc : ℤ := if col = 1 + m ∨ col = 1 + c.n + m then 1 else 0
-  let wr0 := wCoord0 c.n c.loN c.loD m r
-  let wc0 := wCoord0 c.n c.loN c.loD m col
-  let wr1 := wCoord1 c.n c.dlN m r
-  let wc1 := wCoord1 c.n c.dlN m col
-  let cD0 := (m : ℤ) * c.loN * ((m : ℤ) * c.loN + 2 * c.loD)
-  let cD1 := 2 * (m : ℤ) * c.dlN * ((m : ℤ) * c.loN + c.loD)
-  let cD2 := (m : ℤ) * (m : ℤ) * c.dlN * c.dlN
-  let tgt :=
-    if b = 0 then
-      (if r = 0 ∧ col = 0 then sBase else 0)
-        - c.rhoN * wr0 * wc0 - c.rhoN * cD0 * dr * dc
-        + (if r = 1 + m ∧ col = 1 + m then (c.ka : ℤ) * c.loN * c.rhoD * c.loD else 0)
-    else if b = 1 then
-      -c.rhoN * (wr0 * wc1 + wr1 * wc0) - c.rhoN * cD1 * dr * dc
-        + (if r = 1 + m ∧ col = 1 + m then (c.ka : ℤ) * c.dlN * c.rhoD * c.loD else 0)
-    else
-      -c.rhoN * wr1 * wc1 - c.rhoN * cD2 * dr * dc
-  let add := sumUpTo c.rows.size fun rIdx =>
-    let rw := c.rows.getD rIdx ⟨true, 0, 0, 0, 0⟩
-    let a0 := c.loD * rowMat0 c.n c.loN c.loD c.rhoN c.rhoD rw.isF rw.idxI rw.idxJ r col
-    let a1 := c.loD * rowMat1 c.n c.dlN c.rhoN rw.isF rw.idxI rw.idxJ r col
-    let dmu := rw.mu1 - rw.mu0
-    if b = 0 then rw.mu0 * a0
-    else if b = 1 then rw.mu0 * a1 + dmu * a0
-    else dmu * a1
-  tgt * c.Sw + add
-
-/-- Pure-integer checker for a `deg_t = 0` corrected startup certificate (`V_pot` / `W_pot`). -/
-def checkCorrectedCert (c : CorrectedCertData) : Bool :=
-  let dim := 2 * c.n + 1
-  let nv := 2 * c.n
-  let sBase := 4 * c.rhoN * c.loD * c.loD
-  let rhsFac := sBase * c.Sw
-  decide (2 ≤ c.n) &&
-  decide (0 < c.loD) &&
-  decide (0 < c.dlN) &&
-  decide (0 < c.rhoN) &&
-  decide (0 < c.rhoD) &&
-  decide (0 < c.Sw) &&
-  decide (0 < c.SM) &&
-  allBelow c.rows.size (fun rIdx =>
-    let rw := c.rows.getD rIdx ⟨true, 0, 0, 0, 0⟩
-    decide (rw.idxI ≤ c.n ∧ rw.idxJ ≤ c.n ∧ 0 ≤ rw.mu0 ∧ 0 ≤ rw.mu1)) &&
-  bareissPsdCheck (2 * dim) c.M0 &&
-  bareissPsdCheck dim c.Ms &&
-  allBelow nv (fun j =>
-    decide (corrFBalEntry c 0 j = 0) && decide (corrFBalEntry c 1 j = 0)) &&
-  allPairs dim (fun r col =>
-    decide (c.SM * corrQEntry c 0 r col = rhsFac * matGet (2 * dim) c.M0 r col) &&
-    decide (c.SM * corrQEntry c 1 r col = rhsFac *
-      (matGet (2 * dim) c.M0 r (dim + col) + matGet (2 * dim) c.M0 (dim + r) col + matGet dim c.Ms r col)) &&
-    decide (c.SM * corrQEntry c 2 r col = rhsFac *
-      (matGet (2 * dim) c.M0 (dim + r) (dim + col) - matGet dim c.Ms r col)))
-
-/-- Pure-kernel soundness of `checkCorrectedCert` for any `ka : ℕ`. -/
-theorem correctedCert_sound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (c : CorrectedCertData) (hc : checkCorrectedCert c = true)
-    (C : CanonicalDrs H)
-    (hr : C.r = (c.rhoN : ℝ) / (c.rhoD : ℝ))
-    (hlo : (c.loN : ℝ) / (c.loD : ℝ) ≤ C.lam)
-    (hhi : C.lam ≤ ((c.loN + c.dlN : ℤ) : ℝ) / (c.loD : ℝ)) :
-    ‖C.w (c.n - 1)‖ ^ 2
-      + 2 * (((c.n - 1 : ℕ) : ℝ) * C.lam) * (C.f (C.x (c.n - 1)) + C.g (C.y (c.n - 1)))
-      + (((c.n - 1 : ℕ) : ℝ) * C.lam) * (((c.n - 1 : ℕ) : ℝ) * C.lam + 2) * ‖C.d (c.n - 1)‖ ^ 2
-      - ((c.ka : ℝ) * C.lam / C.r) * ‖C.a (c.n - 1)‖ ^ 2
-      ≤ ‖C.w 0‖ ^ 2 := by
-  unfold checkCorrectedCert at hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-  rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hn2, hloD⟩, hdlN⟩, hrhoN⟩, hrhoD⟩, hSw⟩, hSM⟩, hrowsOk⟩, hM0Psd⟩, hMsPsd⟩, hfBal⟩, hQOk⟩
-  rw [allBelow_iff] at hrowsOk hfBal
-  rw [allPairs_iff] at hQOk
-  have hloD_pos : (0 : ℝ) < (c.loD : ℝ) := by exact_mod_cast hloD
-  have hdlN_pos : (0 : ℝ) < (c.dlN : ℝ) := by exact_mod_cast hdlN
-  have hrhoN_pos : (0 : ℝ) < (c.rhoN : ℝ) := by exact_mod_cast hrhoN
-  have hrhoD_pos : (0 : ℝ) < (c.rhoD : ℝ) := by exact_mod_cast hrhoD
-  have hSw_pos : (0 : ℝ) < (c.Sw : ℝ) := by exact_mod_cast hSw
-  have hSM_pos : (0 : ℝ) < (c.SM : ℝ) := by exact_mod_cast hSM
-  set s : ℝ := (C.lam * (c.loD : ℝ) - (c.loN : ℝ)) / (c.dlN : ℝ)
-  have hs0 : 0 ≤ s := by
-    have h1 : (c.loN : ℝ) ≤ C.lam * (c.loD : ℝ) := (div_le_iff₀ hloD_pos).mp hlo
-    dsimp only [s]; exact div_nonneg (sub_nonneg.mpr h1) (le_of_lt hdlN_pos)
-  have hs1 : s ≤ 1 := by
-    have h1 : C.lam * (c.loD : ℝ) ≤ ((c.loN + c.dlN : ℤ) : ℝ) := (le_div_iff₀ hloD_pos).mp hhi
-    push_cast at h1
-    dsimp only [s]; rw [div_le_one hdlN_pos]; linarith
-  have hlam : C.lam = ((c.loN : ℝ) + s * (c.dlN : ℝ)) / (c.loD : ℝ) := by
-    dsimp only [s]; field_simp [ne_of_gt hdlN_pos, ne_of_gt hloD_pos]; ring
-  let dim := 2 * c.n + 1
-  let nv := 2 * c.n
-  let m := c.n - 1
-  let u := trajU C c.n dim
-  let fv := trajFV C c.n nv
-  let sBase : ℝ := ((4 * c.rhoN * c.loD * c.loD : ℤ) : ℝ)
-  have hsBase_pos : 0 < sBase := by dsimp only [sBase]; push_cast; positivity
-  -- 1. Positivstellensatz `deg_t = 0` gives `0 ≤ gramQuad Q0 u + s * gramQuad Q1 u + s^2 * gramQuad Q2 u`
-  let Q0 (r col : Fin dim) : ℝ := (corrQEntry c 0 r.val col.val : ℝ)
-  let Q1 (r col : Fin dim) : ℝ := (corrQEntry c 1 r.val col.val : ℝ)
-  let Q2 (r col : Fin dim) : ℝ := (corrQEntry c 2 r.val col.val : ℝ)
-  let scaleM : ℝ := (sBase * (c.Sw : ℝ)) / (c.SM : ℝ)
-  have hscaleM_pos : 0 < scaleM := div_pos (mul_pos hsBase_pos hSw_pos) hSM_pos
-  have hQ_nn : 0 ≤ gramQuad Q0 u + s * gramQuad Q1 u + s ^ 2 * gramQuad Q2 u := by
-    refine gramQuad_pstell_deg0_nonneg Q0 Q1 Q2
-      (fun r col : Fin dim => scaleM * (matGet dim c.Ms r.val col.val : ℝ))
-      (fun r col : Fin (2 * dim) => scaleM * (matGet (2 * dim) c.M0 r.val col.val : ℝ))
-      ?_ ?_ ?_ ?_ ?_ hs0 hs1 u
-    · intro v
-      have h1 := gramQuad_nonneg_of_bareissPsdCheck hM0Psd v
-      have h2 : gramQuad (fun r col : Fin (2 * dim) => scaleM * (matGet (2 * dim) c.M0 r.val col.val : ℝ)) v
-          = scaleM * gramQuad (fun r col : Fin (2 * dim) => (matGet (2 * dim) c.M0 r.val col.val : ℝ)) v := by
-        unfold gramQuad gramQuadF; simp_rw [Finset.mul_sum, mul_assoc]
-      rw [h2]; exact mul_nonneg (le_of_lt hscaleM_pos) h1
-    · intro v
-      have h1 := gramQuad_nonneg_of_bareissPsdCheck hMsPsd v
-      have h2 : gramQuad (fun r col : Fin dim => scaleM * (matGet dim c.Ms r.val col.val : ℝ)) v
-          = scaleM * gramQuad (fun r col : Fin dim => (matGet dim c.Ms r.val col.val : ℝ)) v := by
-        unfold gramQuad gramQuadF; simp_rw [Finset.mul_sum, mul_assoc]
-      rw [h2]; exact mul_nonneg (le_of_lt hscaleM_pos) h1
-    · intro r col
-      have hq := hQOk r col
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hq
-      have heq : (c.SM : ℝ) * (corrQEntry c 0 r.val col.val : ℝ)
-          = sBase * (c.Sw : ℝ) * (matGet (2 * dim) c.M0 r.val col.val : ℝ) := by
-        dsimp only [sBase]; exact_mod_cast hq.1.1
-      dsimp only [Q0, scaleM]
-      have hSM_ne : (c.SM : ℝ) ≠ 0 := ne_of_gt hSM_pos
-      field_simp [hSM_ne]; linarith
-    · intro r col
-      have hq := hQOk r col
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hq
-      have heq : (c.SM : ℝ) * (corrQEntry c 1 r.val col.val : ℝ)
-          = sBase * (c.Sw : ℝ) *
-            ((matGet (2 * dim) c.M0 r.val (dim + col.val) : ℝ)
-              + (matGet (2 * dim) c.M0 (dim + r.val) col.val : ℝ)
-              + (matGet dim c.Ms r.val col.val : ℝ)) := by
-        dsimp only [sBase]; exact_mod_cast hq.1.2
-      dsimp only [Q1, scaleM]
-      have hSM_ne : (c.SM : ℝ) ≠ 0 := ne_of_gt hSM_pos
-      field_simp [hSM_ne]; linarith
-    · intro r col
-      have hq := hQOk r col
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hq
-      have heq : (c.SM : ℝ) * (corrQEntry c 2 r.val col.val : ℝ)
-          = sBase * (c.Sw : ℝ) *
-            ((matGet (2 * dim) c.M0 (dim + r.val) (dim + col.val) : ℝ)
-              - (matGet dim c.Ms r.val col.val : ℝ)) := by
-        dsimp only [sBase]; exact_mod_cast hq.2
-      dsimp only [Q2, scaleM]
-      have hSM_ne : (c.SM : ℝ) ≠ 0 := ne_of_gt hSM_pos
-      field_simp [hSM_ne]; linarith
-  -- 2. Weighted interpolation slacks are nonnegative
-  let rowSlack (rIdx : Fin c.rows.size) : ℝ :=
-    let rw := c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩
-    sBase * (∑ j : Fin nv, (rowFvDiff c.n rw.isF rw.idxI rw.idxJ j.val : ℝ) * fv j)
-      - (c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD rw.isF rw.idxI rw.idxJ r.val col.val : ℝ)) u
-      - s * ((c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat1 c.n c.dlN c.rhoN rw.isF rw.idxI rw.idxJ r.val col.val : ℝ)) u)
-  let rowW (rIdx : Fin c.rows.size) : ℝ :=
-    let rw := c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩
-    (1 - s) * (rw.mu0 : ℝ) + s * (rw.mu1 : ℝ)
-  have hslacks_nn : 0 ≤ ∑ rIdx : Fin c.rows.size, rowW rIdx * rowSlack rIdx := by
-    refine Finset.sum_nonneg fun rIdx _ => ?_
-    have hri := hrowsOk rIdx.val rIdx.isLt
-    simp only [decide_eq_true_eq] at hri
-    rcases hri with ⟨hi_le, hj_le, hmu0, hmu1⟩
-    have hw_nn : 0 ≤ rowW rIdx := by
-      dsimp only [rowW]
-      have h0 : (0 : ℝ) ≤ ((c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).mu0 : ℝ) := by exact_mod_cast hmu0
-      have h1 : (0 : ℝ) ≤ ((c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).mu1 : ℝ) := by exact_mod_cast hmu1
-      exact add_nonneg (mul_nonneg (sub_nonneg.mpr hs1) h0) (mul_nonneg hs0 h1)
-    have hvi : validPt c.n dim nv (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-        (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI := by
-      unfold validPt; split_ifs <;> [exact Or.inl hi_le; exact hi_le]
-    have hvj : validPt c.n dim nv (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-        (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ := by
-      unfold validPt; split_ifs <;> [exact Or.inl hj_le; exact hj_le]
-    have hbase := interp_row_nonneg C (by omega) (by omega) hloD hrhoN hrhoD hr hlam hvi hvj
-    have hsl : 0 ≤ rowSlack rIdx := by
-      have hmul := mul_nonneg (le_of_lt hloD_pos) hbase
-      have heq : rowSlack rIdx = (c.loD : ℝ) *
-          (((4 * c.rhoN * c.loD : ℤ) : ℝ) * (∑ j : Fin nv, (rowFvDiff c.n
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℝ) * fv j)
-            - gramQuad (fun r col : Fin dim => (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u
-            - s * gramQuad (fun r col : Fin dim => (rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u) := by
-        dsimp only [rowSlack, sBase]; push_cast; ring
-      rw [heq]; exact hmul
-    exact mul_nonneg hw_nn hsl
-  -- 3. Vector norm identities for `C.w m`, `C.d m`, `C.a m`, `C.w 0`
-  have hw0_gram : gramQuad (fun r col : Fin dim => if r.val = 0 ∧ col.val = 0 then (1 : ℝ) else 0) u = ‖C.w 0‖ ^ 2 := by
-    let z0 : Fin dim := ⟨0, by omega⟩
-    unfold gramQuad gramQuadF
-    rw [Finset.sum_eq_single z0]
-    · rw [Finset.sum_eq_single z0]
-      · simp [z0, u, trajU]
-      · intro col _ hcol; simp [show col.val ≠ 0 from fun h => hcol (Fin.ext h)]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    · intro r _ hr0; simp [show r.val ≠ 0 from fun h => hr0 (Fin.ext h)]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  have hwm_gram : ((2 * c.loD : ℤ) : ℝ) ^ 2 * ‖C.w m‖ ^ 2
-      = gramQuad (fun r col : Fin dim =>
-          ((wCoord0 c.n c.loN c.loD m r.val : ℝ) + s * (wCoord1 c.n c.dlN m r.val : ℝ))
-          * ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ))) u := by
-    rw [gramQuad_rank1, ← traj_w_eq C (by omega) hloD hlam (by omega : m ≤ c.n),
-        norm_smul, Real.norm_of_nonneg (by push_cast; positivity), mul_pow]
-  have hdm_gram : 4 * ‖C.d m‖ ^ 2
-      = gramQuad (fun r col : Fin dim =>
-          (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0)
-          * (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℝ) else 0)) u := by
-    rw [gramQuad_rank1]
-    let k1 : Fin dim := ⟨1 + m, by omega⟩
-    let k2 : Fin dim := ⟨1 + c.n + m, by omega⟩
-    have hne : k1 ≠ k2 := by intro h; have := congrArg Fin.val h; simp [k1, k2] at this; omega
-    have hsum : (∑ r : Fin dim, (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0) • u r)
-        = (2 : ℝ) • C.d m := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k1),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ k2⟩)]
-      have hrest : ∑ r ∈ (Finset.univ.erase k1).erase k2,
-          (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0) • u r = 0 := by
-        refine Finset.sum_eq_zero fun r hr' => ?_
-        simp only [Finset.mem_erase] at hr'
-        have h1 : r.val ≠ 1 + m := fun h => hr'.2.1 (Fin.ext h)
-        have h2 : r.val ≠ 1 + c.n + m := fun h => hr'.1 (Fin.ext h)
-        simp [h1, h2]
-      rw [hrest, add_zero]
-      have hu1 : u k1 = (2 : ℝ) • C.a m := by simp [u, trajU, k1, m, show 1 + (c.n - 1) < 1 + c.n by omega]
-      have hu2 : u k2 = (2 : ℝ) • C.ξ m := by
-        have h2 : ¬ (1 + c.n + m < 1 + c.n) := by omega
-        have h3 : 1 + c.n + m < 1 + 2 * c.n := by omega
-        have h4 : 1 + c.n + m - 1 - c.n = m := by omega
-        simp [u, trajU, k2, h2, h3, h4]
-      simp only [k1, k2, true_or, or_true, ↓reduceIte, one_smul, hu1, hu2, C.d_eq_a_add_xi m, smul_add]
-    rw [hsum, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), mul_pow]; ring
-  have ham_gram : 4 * ‖C.a m‖ ^ 2
-      = gramQuad (fun r col : Fin dim => if r.val = 1 + m ∧ col.val = 1 + m then (1 : ℝ) else 0) u := by
-    let k1 : Fin dim := ⟨1 + m, by omega⟩
-    unfold gramQuad gramQuadF
-    rw [Finset.sum_eq_single k1]
-    · rw [Finset.sum_eq_single k1]
-      · have hu1 : u k1 = (2 : ℝ) • C.a m := by simp [u, trajU, k1, m, show 1 + (c.n - 1) < 1 + c.n by omega]
-        simp only [k1, and_self, ↓reduceIte, one_mul, hu1, real_inner_self_eq_norm_sq,
-            norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), mul_pow]; ring
-      · intro col _ hcol; simp [show col.val ≠ 1 + m from fun h => hcol (Fin.ext h)]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    · intro r _ hr1; simp [show r.val ≠ 1 + m from fun h => hr1 (Fin.ext h)]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  -- 4. Function-value balance identity
-  have hf_zero : ∑ j : Fin nv, ((corrFBalEntry c 0 j.val : ℝ) + s * (corrFBalEntry c 1 j.val : ℝ)) * fv j = 0 := by
-    refine Finset.sum_eq_zero fun j _ => ?_
-    have hfj := hfBal j.val j.isLt
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hfj
-    rw [hfj.1, hfj.2]; simp
-  have hf_expand : (∑ j : Fin nv, ((corrFBalEntry c 0 j.val : ℝ) + s * (corrFBalEntry c 1 j.val : ℝ)) * fv j)
-      = (sBase * (c.Sw : ℝ)) * (-(2 * ((m : ℝ) * C.lam) * (C.f (C.x m) + C.g (C.y m))))
-        - ∑ rIdx : Fin c.rows.size, rowW rIdx *
-            (sBase * (∑ j : Fin nv, (rowFvDiff c.n
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-              (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℝ) * fv j)) := by
-    have hterm : ∀ j : Fin nv,
-        ((corrFBalEntry c 0 j.val : ℝ) + s * (corrFBalEntry c 1 j.val : ℝ)) * fv j
-          = (if j.val = m ∨ j.val = c.n + m then
-              (-4 * (c.rhoN : ℝ) * (c.loD : ℝ) * (m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) * (c.Sw : ℝ)) * fv j else 0)
-            - ∑ rIdx : Fin c.rows.size,
-                rowW rIdx * (sBase * (rowFvDiff c.n
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℝ) * fv j) := by
-      intro j
-      unfold corrFBalEntry
-      dsimp only
-      simp only [↓reduceIte, one_ne_zero]
-      simp_rw [Int.cast_sub, sumUpTo_cast_eq_finset_sum]
-      have hsub : (∑ rIdx : Fin c.rows.size,
-            ((((c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).mu0 * (4 * c.rhoN * c.loD * c.loD) *
-                rowFvDiff c.n (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℤ) : ℝ)
-            + s * ((((c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).mu1 - (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).mu0)
-                * (4 * c.rhoN * c.loD * c.loD) *
-                rowFvDiff c.n (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℤ) : ℝ))) * fv j
-          = ∑ rIdx : Fin c.rows.size,
-              rowW rIdx * (sBase * (rowFvDiff c.n
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℝ) * fv j) := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun rIdx _ => by dsimp only [rowW, sBase]; push_cast; ring
-      dsimp only [m]
-      by_cases hj : j.val = c.n - 1 ∨ j.val = c.n + (c.n - 1)
-      · simp only [hj, ↓reduceIte]
-        rw [← hsub, Finset.sum_add_distrib, ← Finset.mul_sum]
-        push_cast; ring
-      · simp only [hj, ↓reduceIte, zero_sub]
-        rw [← hsub, Finset.sum_add_distrib, ← Finset.mul_sum]
-        ring
-    simp_rw [hterm, Finset.sum_sub_distrib]
-    congr 1
-    · let j1 : Fin nv := ⟨m, by omega⟩
-      let j2 : Fin nv := ⟨c.n + m, by omega⟩
-      have hne : j1 ≠ j2 := by intro h; have := congrArg Fin.val h; simp [j1, j2] at this; omega
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j1),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ j2⟩)]
-      have hrest : ∑ j ∈ (Finset.univ.erase j1).erase j2,
-          (if j.val = m ∨ j.val = c.n + m then
-            (-4 * (c.rhoN : ℝ) * (c.loD : ℝ) * (m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) * (c.Sw : ℝ)) * fv j else 0) = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
-        simp only [Finset.mem_erase] at hj
-        have h1 : j.val ≠ m := fun h => hj.2.1 (Fin.ext h)
-        have h2 : j.val ≠ c.n + m := fun h => hj.1 (Fin.ext h)
-        simp [h1, h2]
-      rw [hrest, add_zero]
-      have hfv1 : fv j1 = 2 * C.f (C.x m) := by simp [fv, trajFV, j1, show m < c.n by omega]
-      have hfv2 : fv j2 = 2 * C.g (C.y m) := by
-        have h1 : ¬ (c.n + m < c.n) := by omega
-        have h2 : c.n + m < 2 * c.n := by omega
-        have h3 : c.n + m - c.n = m := by omega
-        simp [fv, trajFV, j2, h1, h2, h3]
-      simp only [j1, j2, true_or, or_true, ↓reduceIte, hfv1, hfv2]
-      rw [hlam]; dsimp only [sBase]; push_cast
-      field_simp [ne_of_gt hloD_pos]; ring
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun rIdx _ => by
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-  -- 5. Quadratic matrix identity for `Q0 + s Q1 + s^2 Q2`
-  have hQ_expand : gramQuad Q0 u + s * gramQuad Q1 u + s ^ 2 * gramQuad Q2 u
-      = (sBase * (c.Sw : ℝ)) *
-          (‖C.w 0‖ ^ 2 - ‖C.w m‖ ^ 2
-            - ((m : ℝ) * C.lam) * ((m : ℝ) * C.lam + 2) * ‖C.d m‖ ^ 2
-            + ((c.ka : ℝ) * C.lam / C.r) * ‖C.a m‖ ^ 2)
-        + ∑ rIdx : Fin c.rows.size, rowW rIdx *
-            ((c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u
-              + s * ((c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u)) := by
-    have hentry : ∀ r col : Fin dim,
-        Q0 r col + s * Q1 r col + s ^ 2 * Q2 r col
-          = (sBase * (c.Sw : ℝ)) * (if r.val = 0 ∧ col.val = 0 then (1 : ℝ) else 0)
-            - (c.rhoN : ℝ) * (c.Sw : ℝ) *
-                (((wCoord0 c.n c.loN c.loD m r.val : ℝ) + s * (wCoord1 c.n c.dlN m r.val : ℝ))
-                  * ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ)))
-            - (c.rhoN : ℝ) * (c.Sw : ℝ) *
-                (((m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ))) * ((m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) + 2 * (c.loD : ℝ))) *
-                ((if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0)
-                  * (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℝ) else 0))
-            + ((c.ka : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) * (c.rhoD : ℝ) * (c.loD : ℝ) * (c.Sw : ℝ)) *
-                (if r.val = 1 + m ∧ col.val = 1 + m then (1 : ℝ) else 0)
-            + ∑ rIdx : Fin c.rows.size, rowW rIdx *
-                ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-                  + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ))) := by
-      intro r col
-      dsimp only [Q0, Q1, Q2]
-      unfold corrQEntry
-      dsimp only
-      simp only [↓reduceIte, one_ne_zero, OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one]
-      simp_rw [Int.cast_add, Int.cast_mul, sumUpTo_cast_eq_finset_sum]
-      have hrows_eq : (∑ k : Fin c.rows.size,
-            (((c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu0 *
-              (c.loD * rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).isF (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val) : ℤ) : ℝ))
-          + s * (∑ k : Fin c.rows.size,
-            (((c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu0 *
-                (c.loD * rowMat1 c.n c.dlN c.rhoN
-                  (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).isF (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val)
-              + ((c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu1 - (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu0) *
-                (c.loD * rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                  (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).isF (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val) : ℤ) : ℝ))
-          + s ^ 2 * (∑ k : Fin c.rows.size,
-            ((((c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu1 - (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).mu0) *
-              (c.loD * rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).isF (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD k.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val) : ℤ) : ℝ))
-          = ∑ rIdx : Fin c.rows.size, rowW rIdx *
-              ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-                + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                  (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ))) := by
-        simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun rIdx _ => by dsimp only [rowW]; push_cast; ring
-      have hite : ∀ (P : Prop) [Decidable P] (a : ℤ),
-          ((if P then a else 0 : ℤ) : ℝ) = (a : ℝ) * (if P then (1 : ℝ) else 0) := fun P _ a => by
-        split_ifs <;> simp
-      have htgt_eq :
-          ((((if r.val = 0 ∧ col.val = 0 then 4 * c.rhoN * c.loD * c.loD else 0)
-              - c.rhoN * wCoord0 c.n c.loN c.loD m r.val * wCoord0 c.n c.loN c.loD m col.val
-              - c.rhoN * ((m : ℤ) * c.loN * ((m : ℤ) * c.loN + 2 * c.loD)) *
-                (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℤ) else 0) *
-                (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℤ) else 0)
-              + (if r.val = 1 + m ∧ col.val = 1 + m then (c.ka : ℤ) * c.loN * c.rhoD * c.loD else 0) : ℤ) : ℝ) * (c.Sw : ℝ))
-          + s * ((((-c.rhoN * (wCoord0 c.n c.loN c.loD m r.val * wCoord1 c.n c.dlN m col.val
-                + wCoord1 c.n c.dlN m r.val * wCoord0 c.n c.loN c.loD m col.val)
-              - c.rhoN * (2 * (m : ℤ) * c.dlN * ((m : ℤ) * c.loN + c.loD)) *
-                (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℤ) else 0) *
-                (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℤ) else 0)
-              + (if r.val = 1 + m ∧ col.val = 1 + m then (c.ka : ℤ) * c.dlN * c.rhoD * c.loD else 0) : ℤ) : ℝ) * (c.Sw : ℝ)))
-          + s ^ 2 * ((((-c.rhoN * wCoord1 c.n c.dlN m r.val * wCoord1 c.n c.dlN m col.val
-              - c.rhoN * ((m : ℤ) * (m : ℤ) * c.dlN * c.dlN) *
-                (if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℤ) else 0) *
-                (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℤ) else 0) : ℤ) : ℝ) * (c.Sw : ℝ)))
-          = (sBase * (c.Sw : ℝ)) * (if r.val = 0 ∧ col.val = 0 then (1 : ℝ) else 0)
-            - (c.rhoN : ℝ) * (c.Sw : ℝ) *
-                (((wCoord0 c.n c.loN c.loD m r.val : ℝ) + s * (wCoord1 c.n c.dlN m r.val : ℝ))
-                  * ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ)))
-            - (c.rhoN : ℝ) * (c.Sw : ℝ) *
-                (((m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ))) * ((m : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) + 2 * (c.loD : ℝ))) *
-                ((if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0)
-                  * (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℝ) else 0))
-            + ((c.ka : ℝ) * ((c.loN : ℝ) + s * (c.dlN : ℝ)) * (c.rhoD : ℝ) * (c.loD : ℝ) * (c.Sw : ℝ)) *
-                (if r.val = 1 + m ∧ col.val = 1 + m then (1 : ℝ) else 0) := by
-        dsimp only [sBase]
-        simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, hite]
-        push_cast
-        ring
-      linarith [hrows_eq, htgt_eq]
-    have hsum_Q : gramQuad Q0 u + s * gramQuad Q1 u + s ^ 2 * gramQuad Q2 u
-        = gramQuad (fun r col : Fin dim => Q0 r col + s * Q1 r col + s ^ 2 * Q2 r col) u := by
-      unfold gramQuad gramQuadF
-      simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun col _ => by ring
-    rw [hsum_Q]
-    unfold gramQuad gramQuadF
-    have pull_const : ∀ (K : ℝ) (F : Fin dim → Fin dim → ℝ),
-        (∑ r : Fin dim, ∑ col : Fin dim, K * F r col * inner ℝ (u r) (u col))
-          = K * (∑ r : Fin dim, ∑ col : Fin dim, F r col * inner ℝ (u r) (u col)) := by
-      intro K F
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun col _ => by ring
-    simp_rw [hentry, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib, pull_const]
-    have h1 : (∑ r : Fin dim, ∑ col : Fin dim, (if r.val = 0 ∧ col.val = 0 then (1 : ℝ) else 0) * inner ℝ (u r) (u col))
-        = ‖C.w 0‖ ^ 2 := hw0_gram
-    have h2 : (∑ r : Fin dim, ∑ col : Fin dim,
-          ((wCoord0 c.n c.loN c.loD m r.val : ℝ) + s * (wCoord1 c.n c.dlN m r.val : ℝ))
-          * ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ))
-          * inner ℝ (u r) (u col))
-        = ((2 * c.loD : ℤ) : ℝ) ^ 2 * ‖C.w m‖ ^ 2 := hwm_gram.symm
-    have h3 : (∑ r : Fin dim, ∑ col : Fin dim,
-          ((if r.val = 1 + m ∨ r.val = 1 + c.n + m then (1 : ℝ) else 0)
-            * (if col.val = 1 + m ∨ col.val = 1 + c.n + m then (1 : ℝ) else 0)) * inner ℝ (u r) (u col))
-        = 4 * ‖C.d m‖ ^ 2 := hdm_gram.symm
-    have h4 : (∑ r : Fin dim, ∑ col : Fin dim,
-          (if r.val = 1 + m ∧ col.val = 1 + m then (1 : ℝ) else 0) * inner ℝ (u r) (u col))
-        = 4 * ‖C.a m‖ ^ 2 := ham_gram.symm
-    have h5 : (∑ r : Fin dim, ∑ col : Fin dim,
-          (∑ rIdx : Fin c.rows.size, rowW rIdx *
-            ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-              + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)))) * inner ℝ (u r) (u col))
-        = ∑ rIdx : Fin c.rows.size, rowW rIdx *
-            ((c.loD : ℝ) * (∑ r : Fin dim, ∑ col : Fin dim, (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ) * inner ℝ (u r) (u col))
-              + s * ((c.loD : ℝ) * (∑ r : Fin dim, ∑ col : Fin dim, (rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ) * inner ℝ (u r) (u col)))) := by
-      simp_rw [Finset.sum_mul]
-      calc ∑ r : Fin dim, ∑ col : Fin dim, ∑ rIdx : Fin c.rows.size,
-              rowW rIdx *
-                ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-                  + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ))) * inner ℝ (u r) (u col)
-          = ∑ r : Fin dim, ∑ rIdx : Fin c.rows.size, ∑ col : Fin dim,
-              rowW rIdx *
-                ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-                  + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ))) * inner ℝ (u r) (u col) :=
-            Finset.sum_congr rfl fun r _ => Finset.sum_comm
-        _ = ∑ rIdx : Fin c.rows.size, ∑ r : Fin dim, ∑ col : Fin dim,
-              rowW rIdx *
-                ((c.loD : ℝ) * (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)
-                  + s * ((c.loD : ℝ) * (rowMat1 c.n c.dlN c.rhoN
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                    (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ))) * inner ℝ (u r) (u col) :=
-            Finset.sum_comm
-        _ = _ := by
-            refine Finset.sum_congr rfl fun rIdx _ => ?_
-            rw [mul_add, Finset.mul_sum, Finset.mul_sum]
-            simp_rw [Finset.mul_sum]
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun r _ => ?_
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun col _ => by ring
-    have h2_exp : (∑ r : Fin dim, ∑ col : Fin dim,
-          ((wCoord0 c.n c.loN c.loD m r.val : ℝ) *
-              ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ))
-            + s * (wCoord1 c.n c.dlN m r.val : ℝ) *
-              ((wCoord0 c.n c.loN c.loD m col.val : ℝ) + s * (wCoord1 c.n c.dlN m col.val : ℝ)))
-          * inner ℝ (u r) (u col))
-        = ((2 * c.loD : ℤ) : ℝ) ^ 2 * ‖C.w m‖ ^ 2 := by
-      rw [← h2]; refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun col _ => by ring
-    rw [h1, h2_exp, h3, h4, h5]
-    rw [hlam, hr]; dsimp only [sBase]; push_cast
-    field_simp [ne_of_gt hloD_pos, ne_of_gt hrhoN_pos, ne_of_gt hrhoD_pos]
-    ring
-  -- 6. Combine `hf_zero`, `hf_expand`, `hQ_expand`
-  have hsum_slacks : (∑ rIdx : Fin c.rows.size, rowW rIdx * rowSlack rIdx)
-      = (∑ rIdx : Fin c.rows.size, rowW rIdx *
-          (sBase * (∑ j : Fin nv, (rowFvDiff c.n
-            (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-            (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-            (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ j.val : ℝ) * fv j)))
-        - ∑ rIdx : Fin c.rows.size, rowW rIdx *
-            ((c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat0 c.n c.loN c.loD c.rhoN c.rhoD
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u
-              + s * ((c.loD : ℝ) * gramQuad (fun r col : Fin dim => (rowMat1 c.n c.dlN c.rhoN
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).isF
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxI
-                (c.rows.getD rIdx.val ⟨true, 0, 0, 0, 0⟩).idxJ r.val col.val : ℝ)) u)) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun rIdx _ => by dsimp only [rowSlack]; ring
-  have htotal : (sBase * (c.Sw : ℝ)) *
-      (‖C.w 0‖ ^ 2
-        - (‖C.w m‖ ^ 2
-          + 2 * ((m : ℝ) * C.lam) * (C.f (C.x m) + C.g (C.y m))
-          + ((m : ℝ) * C.lam) * ((m : ℝ) * C.lam + 2) * ‖C.d m‖ ^ 2
-          - ((c.ka : ℝ) * C.lam / C.r) * ‖C.a m‖ ^ 2))
-      = (∑ rIdx : Fin c.rows.size, rowW rIdx * rowSlack rIdx)
-        + (gramQuad Q0 u + s * gramQuad Q1 u + s ^ 2 * gramQuad Q2 u) := by
-    linarith [hf_zero, hf_expand, hQ_expand, hsum_slacks]
-  have hprod_nn : 0 ≤ (sBase * (c.Sw : ℝ)) *
-      (‖C.w 0‖ ^ 2
-        - (‖C.w m‖ ^ 2
-          + 2 * ((m : ℝ) * C.lam) * (C.f (C.x m) + C.g (C.y m))
-          + ((m : ℝ) * C.lam) * ((m : ℝ) * C.lam + 2) * ‖C.d m‖ ^ 2
-          - ((c.ka : ℝ) * C.lam / C.r) * ‖C.a m‖ ^ 2)) := by
-    rw [htotal]; exact add_nonneg hslacks_nn hQ_nn
-  have hrem_nn := nonneg_of_mul_nonneg_right hprod_nn (mul_pos hsBase_pos hSw_pos)
-  linarith
-
-/-- Specialization to shifted potential startup `W_pot C (c.n - 1) ≤ ‖C.w 0‖^2`. -/
-theorem correctedCert_sound_W {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (c : CorrectedCertData) (hc : checkCorrectedCert c = true) (hka : c.ka = c.n - 2)
-    (C : CanonicalDrs H)
-    (hr : C.r = (c.rhoN : ℝ) / (c.rhoD : ℝ))
-    (hlo : (c.loN : ℝ) / (c.loD : ℝ) ≤ C.lam)
-    (hhi : C.lam ≤ ((c.loN + c.dlN : ℤ) : ℝ) / (c.loD : ℝ)) :
-    W_pot C (c.n - 1) ≤ ‖C.w 0‖ ^ 2 := by
-  have hn2 : 2 ≤ c.n := by
-    unfold checkCorrectedCert at hc
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-    exact hc.1.1.1.1.1.1.1.1.1.1.1
-  have h := correctedCert_sound c hc C hr hlo hhi
-  unfold W_pot E_pot
-  have hxa : C.x (c.n - 1) + C.a (c.n - 1) = C.w (c.n - 1) := by rw [C.hx_def (c.n - 1)]; abel
-  have hka_cast : (c.ka : ℝ) = ((c.n - 1 : ℕ) : ℝ) - 1 := by
-    rw [hka]
-    have h1 : c.n - 2 + 1 = c.n - 1 := by omega
-    have h2 : ((c.n - 2 : ℕ) : ℝ) + 1 = ((c.n - 1 : ℕ) : ℝ) := by exact_mod_cast h1
-    linarith
-  rw [hxa, ← hka_cast]
-  exact h
-
-/-- Specialization to scaled potential startup `V_pot C (c.n - 1) ≤ ‖C.w 0‖^2`. -/
-theorem correctedCert_sound_V {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (c : CorrectedCertData) (hc : checkCorrectedCert c = true) (hka : c.ka = c.n - 1)
-    (C : CanonicalDrs H)
-    (hr : C.r = (c.rhoN : ℝ) / (c.rhoD : ℝ))
-    (hlo : (c.loN : ℝ) / (c.loD : ℝ) ≤ C.lam)
-    (hhi : C.lam ≤ ((c.loN + c.dlN : ℤ) : ℝ) / (c.loD : ℝ)) :
-    V_pot C (c.n - 1) ≤ ‖C.w 0‖ ^ 2 := by
-  have h := correctedCert_sound c hc C hr hlo hhi
-  unfold V_pot E_pot
-  have hxa : C.x (c.n - 1) + C.a (c.n - 1) = C.w (c.n - 1) := by rw [C.hx_def (c.n - 1)]; abel
-  have hkaR : (c.ka : ℝ) = ((c.n - 1 : ℕ) : ℝ) := by exact_mod_cast hka
-  rw [hkaR] at h
-  rw [hxa]
-  exact h
-
-end CorrectedStartupEngine
 
 end DrsConjecture

@@ -9,9 +9,6 @@ from __future__ import annotations
 from fractions import Fraction as Q
 from pathlib import Path
 from math import lcm
-import argparse
-import hashlib
-import json
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -47,28 +44,24 @@ def bareiss_psd_check(n: int, values: list[int]) -> bool:
 
 
 def build_link_model(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict,
-                     gradient_delta: Q = Q(0), next_delta: Q = Q(0), *,
-                     include_g_minimum: bool = False, potential: tuple | None = None,
+                     *,
+                     include_g_minimum: bool = False, potential: tuple,
                      terminal_start: int = 1, last_smooth_outputs: int = 1,
                      omit_next_smooth_output: bool = False) -> tuple:
     """Rebuild the semantic target independently of the stored PSD matrices."""
-    rc.require(kind in ('startup', 'bridge', 'descent', 'terminal'), 'invalid kind')
+    rc.require(kind in ('startup', 'descent', 'terminal'), 'invalid kind')
     rc.require(0 < rho and lo < hi and base >= 1, 'invalid parameters')
     n = base if kind == 'startup' else (1 if kind == 'terminal' else 2)
     dim, nv, rows, states = rc.build_local_model_s(
         n, Q(1)/(4*rho), lo, hi-lo, include_g_minimum=include_g_minimum)
     if omit_next_smooth_output:
-        rc.require(kind in ('bridge', 'descent'), 'omit_next_smooth_output')
+        rc.require(kind == 'descent', 'omit_next_smooth_output')
         rows = [row for row in rows if not
                 (row[0].startswith('f:') and 'Y1' in row[0].split(':')[1:])]
-    coeff, shifts = potential or (rc.U_OVERRELAXED_COEFF, rc.FVAL_ZERO)
+    coeff, shifts = potential
 
     def energy(j, k):
-        f, a = rc.eval_U_s_at_k(states[j], k, lo, hi-lo, coeff, shifts)
-        delta = next_delta if kind == 'bridge' and j == 1 else gradient_delta
-        grad = rc.vsub(states[j]['b'], states[j]['v'])
-        a[0] = rc.m_add_scaled(a[0], delta, rc.outer(grad, grad))
-        return f, a
+        return rc.eval_U_s_at_k(states[j], k, lo, hi-lo, coeff, shifts)
 
     def target(t):
         if kind == 'terminal':
@@ -109,14 +102,11 @@ def build_link_model(rho: Q, lo: Q, hi: Q, base: int, kind: str, cert: dict,
         f = {(0, j): select(rc.vscale(Q(-1), f[j])) for j in range(3)}
         a = {(0, j): cut(rc.mscale(Q(-1), a[j])) for j in range(3)}
         dim, nv = len(coord_indices), len(fv_indices)
-    elif kind == 'bridge':
-        f, a = target(0)
-        f, a = {(0, j): f[j] for j in range(3)}, {(0, j): a[j] for j in range(3)}
     else:
         # eval_U_s_at_k is explicitly quadratic in k; this extractor also checks t=3.
         f, a = rc.extract_t_coeffs(target, dim, nv)
     rc.require(cert['row_names'] == [row[0] for row in rows], 'row ordering mismatch')
-    deg_t = 0 if kind in ('startup', 'bridge') else 2
+    deg_t = 0 if kind == 'startup' else 2
     rc.require(cert['deg_t'] == deg_t and cert['deg_s_multiplier'] == 1,
                'degree metadata mismatch')
     return dim, nv, rows, f, a, coord_indices, fv_indices
@@ -227,26 +217,3 @@ def check_integer_link(c: dict) -> dict:
                     checks += 1
     return {'coefficient_equalities': checks, 'bareiss_matrices': len(expected),
             'max_matrix_size': max(expected.values()), 'zero_residual': True}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path)
-    args = parser.parse_args()
-    source = REPO_ROOT/'certificates'/'05_interval_1_to_6_5.json'
-    raw = source.read_bytes()
-    certs = json.loads(raw)
-    exported = {}
-    for kind, base in [('startup',6), ('descent',6), ('terminal',1)]:
-        key = f'{kind}-{base}'
-        exported[key] = export_link(Q(11,6),Q(1),Q(6,5),base,kind,certs[key])
-        print(key, 'integer coefficient identities and Bareiss PSD: PASS', flush=True)
-    out = {'source': source.name, 'sha256': hashlib.sha256(raw).hexdigest(), 'links': exported}
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(out,separators=(',',':'))+'\n',encoding='utf-8')
-        print('Wrote', args.output, args.output.stat().st_size, 'bytes')
-
-
-if __name__ == '__main__':
-    main()

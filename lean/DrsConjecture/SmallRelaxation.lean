@@ -1,6 +1,6 @@
-import DrsConjecture.SmallEndpointInterval
-import DrsConjecture.SmallBandIntervals
-import DrsConjecture.SmallStarInterval
+import DrsConjecture.OneStep
+import DrsConjecture.SmallPrefixRows
+import DrsConjecture.SmallStarAnalytic
 
 namespace DrsConjecture
 
@@ -13,13 +13,9 @@ theorem canonical_bound_on_zero_to_one_third (C : CanonicalDrs H)
   · subst K
     simpa using canonical_one_step_bound C hr
   have hpos := Nat.pos_of_ne_zero hK
-  by_cases h1 : C.lam ≤ 1/64
-  · exact small_endpoint_rate C K hr hpos h1
-  by_cases h2 : C.lam ≤ 1/20
-  · exact SmallNumerics.small_rate_interval_1_64_to_1_20 C K hr hpos (le_of_not_ge h1) h2
-  by_cases h3 : C.lam ≤ 1/14
-  · exact SmallNumerics.small_rate_interval_1_20_to_1_14 C K hr hpos (le_of_not_ge h2) h3
-  exact canonical_bound_interval_1_14_to_1_3 C hr (le_of_not_ge h3) hl K
+  by_cases htime : ((K:ℝ)+1)*C.lam < 3
+  · exact SmallPrefixRows.bound C hr hl K hpos htime.le
+  exact SmallStarAnalytic.tail_bound C hr hl K (le_of_not_gt htime)
 
 theorem drs_bound_on_zero_to_one_third (O : DrsOrbit H)
     (hr : O.γ*O.L ≤ 2*Real.sqrt 2-1) (hl : O.lam ≤ 1/3) (K : ℕ) :

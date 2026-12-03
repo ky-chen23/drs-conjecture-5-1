@@ -34,31 +34,11 @@ def load_cert(filename: str) -> tuple[dict, str]:
     return json.loads(raw.decode("utf-8")), digest
 
 
-# Shared function-value redistribution coefficients:
-# replaces 2*k*lambda*f(y_k) with 2*k*[(lambda - 1/2)*f(x_k) + (1/2)*f(x_{k+1})].
-FVAL_SHARED = [
-    [[Q(0), Q(0)], [Q(-1, 2), Q(1)]],
-    [[Q(0), Q(0)], [Q(1, 2), Q(0)]],
-    [[Q(0), Q(0)], [Q(0), Q(-1)]],
-]
-
 FVAL_ZERO = [
     [[Q(0), Q(0)], [Q(0), Q(0)]],
     [[Q(0), Q(0)], [Q(0), Q(0)]],
     [[Q(0), Q(0)], [Q(0), Q(0)]],
 ]
-
-# Base 7-feature over-relaxed potential coefficients (extended linearly in lambda on feature F_2):
-U_OVERRELAXED_COEFF = [
-    [[Q(-1, 2), Q(0)], [Q(0), Q(0)]],
-    [[Q(-1, 8), Q(0)], [Q(0), Q(0)]],
-    [[Q(7, 8), Q(0)], [Q(0), Q(1, 2)]],
-    [[Q(-23, 8), Q(0)], [Q(3, 2), Q(0)]],
-    [[Q(2), Q(0)], [Q(-3, 8), Q(0)]],
-    [[Q(-15, 8), Q(0)], [Q(3, 8), Q(0)]],
-    [[Q(17, 4), Q(0)], [Q(0), Q(0)]],
-]
-
 
 def vzero(n: int) -> list[Q]:
     return [Q(0)] * n
@@ -80,10 +60,6 @@ def vsub(a: list[Q], b: list[Q]) -> list[Q]:
 
 def vscale(c: Q, a: list[Q]) -> list[Q]:
     return [c * x for x in a]
-
-
-def dot(a: list[Q], b: list[Q]) -> Q:
-    return sum((x * y for x, y in zip(a, b, strict=True)), Q(0))
 
 
 def mzero(n: int) -> list[list[Q]]:
@@ -365,6 +341,9 @@ def verify_link_fraction(
     require(all(w >= 0 for w in weights), f"{name}: negative multiplier detected")
 
     mats = {bn: parse_mat(mstr) for bn, mstr in link["matrices"].items()}
+    blocks = {"M0": 2, "Ms": 1} if deg_t == 0 else {"M0": 4, "Mt": 2, "Ms": 2, "Mts": 1}
+    require(mats.keys() == blocks.keys() and all(len(mats[k]) == dim*v for k, v in blocks.items()),
+            f"{name}: Gram block dimensions")
     ldlt_info = {bn: pivoted_ldlt_psd(mat, f"{name}:{bn}") for bn, mat in mats.items()}
 
     Q_slack = {}
@@ -429,35 +408,28 @@ def replay_potential_link(
     base: int,
     kind: str,
     cert: dict,
-    gradient_delta: Q = Q(0),
-    next_delta: Q = Q(0),
     *,
     include_g_minimum: bool = False,
-    potential: tuple | None = None,
+    potential: tuple,
     terminal_start: int = 1,
     last_smooth_outputs: int = 1,
     omit_next_smooth_output: bool = False,
 ) -> dict:
-    """Replay an exact rational startup, bridge, descent, or terminal certificate on [lo, hi]."""
-    n = {"startup": base, "terminal": 1, "descent": 2, "bridge": 2}[kind]
+    """Replay an exact rational startup, descent, or terminal certificate on [lo, hi]."""
+    n = {"startup": base, "terminal": 1, "descent": 2}[kind]
     dim, nv, rows, states = build_local_model_s(
         n, Q(1) / (4 * rho), lo, hi - lo, include_g_minimum=include_g_minimum
     )
     if omit_next_smooth_output:
-        require(kind in ("descent", "bridge"), f"{kind}: omit_next_smooth_output only valid for descent/bridge")
+        require(kind == "descent", f"{kind}: omit_next_smooth_output only valid for descent")
         rows = [
             row for row in rows if not (row[0].startswith("f:") and "Y1" in row[0].split(":")[1:])
         ]
 
-    coeff, shifts = (U_OVERRELAXED_COEFF, FVAL_ZERO) if potential is None else potential
+    coeff, shifts = potential
 
     def energy(j: int, k: int):
-        f, m = eval_U_s_at_k(states[j], k, lo, hi - lo, coeff, shifts)
-        delta = next_delta if kind == "bridge" and j == 1 else gradient_delta
-        if delta != 0:
-            grad = vsub(states[j]["b"], states[j]["v"])
-            m[0] = m_add_scaled(m[0], delta, outer(grad, grad))
-        return f, m
+        return eval_U_s_at_k(states[j], k, lo, hi-lo, coeff, shifts)
 
     def target(t: int):
         if kind == "terminal":
@@ -495,64 +467,8 @@ def replay_potential_link(
         F = {(0, j): select(vscale(Q(-1), v)) for j, v in f.items()}
         A = {(0, j): cut(mscale(Q(-1), v)) for j, v in m.items()}
         dim, nv = len(keep), len(fv)
-    elif kind == "bridge":
-        f, m = target(0)
-        F, A = {(0, j): v for j, v in f.items()}, {(0, j): v for j, v in m.items()}
     else:
         F, A = extract_t_coeffs(target, dim, nv)
 
     label = f"{kind}[{lo},{hi}]@{base}(rho={rho})"
-    return verify_link_fraction(label, 0 if kind in ("startup", "bridge") else 2, dim, nv, rows, F, A, cert)
-
-
-def replay_corrected_start(
-    lo: Q,
-    hi: Q,
-    n: int,
-    cert: dict,
-    rho: Q,
-    gradient_weight: Q,
-) -> dict:
-    """Replay a scaled or shifted under-relaxed startup R^2 >= V_n or R^2 >= W_n on [lo, hi]."""
-    require(n >= 2, f"corrected-{n}: requires n >= 2")
-    dim, nv, rows, states = build_local_model_s(n, Q(1) / (4 * rho), lo, hi - lo)
-    st = states[-1]
-    w0, w1 = states[-2]["wn"]
-    d = st["d"]
-    t, dt = (n - 1) * lo, (n - 1) * (hi - lo)
-    h = vadd(vsub(vscale(Q(2), st["h"]), st["fy"]), st["fx_cur"])
-    f = {j: vscale(c, h) for j, c in enumerate([t, dt, Q(0)])}
-    m = {0: outer(w0, w0), 1: mscale(Q(2), sym_outer(w0, w1)), 2: outer(w1, w1)}
-    for j, c in enumerate([t * (t + 2), 2 * (t + 1) * dt, dt * dt]):
-        m[j] = m_add_scaled(m[j], c, outer(d, d))
-    grad = vsub(st["b"], st["v"])
-    for j, c in enumerate([t, dt]):
-        m[j] = m_add_scaled(m[j], -gradient_weight * c, outer(grad, grad))
-
-    F = {(0, j): vscale(Q(-1), f[j]) for j in f}
-    A = {(0, j): mscale(Q(-1), m[j]) for j in m}
-    ew = vbasis(dim, 0)
-    A[(0, 0)] = madd(A[(0, 0)], outer(ew, ew))
-
-    ix = [0, *range(1, n + 1), *range(n + 2, 2 * n + 2)]
-    fv = [*range(n), *range(2 * n + 1, 3 * n + 1)]
-
-    def cut(mat):
-        require(
-            all(not mat[i][j] for i in range(dim) for j in range(dim) if i not in ix or j not in ix),
-            f"corrected-{n}[{lo},{hi}]: unexpected quadratic support",
-        )
-        return [[mat[i][j] for j in ix] for i in ix]
-
-    def select(vec):
-        require(
-            all(not x for i, x in enumerate(vec) if i not in fv),
-            f"corrected-{n}[{lo},{hi}]: unexpected function support",
-        )
-        return [vec[j] for j in fv]
-
-    rows = [(s, select(v), cut(b), cut(c)) for s, v, b, c in rows if s in cert["row_names"]]
-    F = {k: select(v) for k, v in F.items()}
-    A = {k: cut(v) for k, v in A.items()}
-    label = f"corrected-{n}[{lo},{hi}](rho={rho})"
-    return verify_link_fraction(label, cert["deg_t"], len(ix), len(fv), rows, F, A, cert)
+    return verify_link_fraction(label, 0 if kind == "startup" else 2, dim, nv, rows, F, A, cert)

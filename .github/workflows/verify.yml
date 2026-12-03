@@ -23,8 +23,11 @@ jobs:
       - name: Run standalone LDL^T micro-kernel (tiny_kernel.py)
         run: python -B tiny_kernel.py
 
-      - name: Run full 6-stage master verifier (verify_all.py)
+      - name: Run full exact verifier (verify_all.py)
         run: python -B verify_all.py
+
+      - name: Check the independent RPPA proof
+        run: python -B -m verifier.rppa_adjacent
 
   lean4-verify:
     name: Lean 4 + Mathlib Build & Axiom Audit
