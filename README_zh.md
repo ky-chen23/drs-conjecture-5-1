@@ -94,6 +94,7 @@ audit_summary.json
 - **同期独立工作说明**：YiFan Wang 于 `2026-11-28 17:10 UTC` 在 Zenodo 独立归档了 Conjecture 5.1 的计算机辅助证明（[`10.5281/zenodo.24632906`](https://doi.org/10.5281/zenodo.24632906)，[GitHub](https://github.com/XiaTiaoQAQ/drs-last-shadow-bounds)），较本仓库 `v1.0.0` 归档（`2026-11-29 17:41 UTC`）早约一天。两项工作独立完成、方法与侧重点互补：Wang (2026) 在有限维下通过解析与 46 份有理张量 Bernstein 证书证明了 Conjecture 5.1，并给出 Conjecture 5.6/5.7 的反例及对应 Lean 4 验证；本仓库则在任意实内积空间上给出上述三块证明及其 Lean 形式化。详见 [`proof/03_literature_and_scope.md`](./proof/03_literature_and_scope.md)。
 - **引用与永久归档**：标准引用元数据见 [`CITATION.cff`](./CITATION.cff)，Zenodo 永久归档 DOI 如下：
   - 概念 DOI（永久指向最新版本）：[`10.5281/zenodo.24658664`](https://doi.org/10.5281/zenodo.24658664)
+  - `v3.0.0`（三区间证明、15 份证书、75 模块 Lean 4 形式化，`2026-12-03 05:02 UTC`）：[`10.5281/zenodo.24769752`](https://doi.org/10.5281/zenodo.24769752)
   - `v2.0.0`（完整 Lean 4 + Mathlib 全域形式化版，`2026-11-30 00:17 UTC`）：[`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
   - `v1.0.0`（首发精确有理证明 + Lean 核心版，`2026-11-29 17:41 UTC`）：[`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
 
