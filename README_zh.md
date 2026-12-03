@@ -23,7 +23,7 @@ w_{k+1} = w_k + \lambda(y_k - x_k).
 当无量纲步长积与松弛参数满足
 
 ```math
-0 < \gamma L \le 2\sqrt{2} - 1, \qquad 0 < \lambda \le \frac{1 + \sqrt{5}}{2}
+0 \lt \gamma L \le 2\sqrt{2} - 1, \qquad 0 \lt \lambda \le \frac{1 + \sqrt{5}}{2}
 ```
 
 时，对任意初始点 $`w_1 \in \mathcal{H}`$ 及**任意整数迭代轮数 $`N \ge 1`$**，恒有精确非遍历（末次输出）函数值界
@@ -34,7 +34,7 @@ F(y_N) - F(s) \le \frac{\|w_1 - s - \gamma\nabla f(s)\|^2}{4\gamma\big[1 + (N - 
 
 - **全局逐点紧性**：在参数域内每一组 $`(\gamma, L, \lambda, N)`$ 上，一维实例 $`f \equiv 0,\; g(z) = \frac{R}{2\gamma[1 + (N-1)\lambda]}|z|,\; w_1 = R,\; s = 0`$ 严格取等。
 - **双上界不可再放宽**：若 $`\gamma L > 2\sqrt{2}-1`$，二维“单轴二次 + 斜子空间指示函数”在 $`N = 1`$ 即违界；若 $`\lambda > \frac{1+\sqrt{5}}{2}`$，即使 $`f \equiv 0`$，一维折线反射在 $`N = 2`$ 即突破该界。
-- **一般维松弛邻近点算法（RPPA）推论**：令 $`f \equiv 0`$（对任意 $`L > 0`$ 皆 $`L`$-光滑，从而消去步长上界），立即得到任意实 Hilbert 空间中常松弛邻近点法在整个 $`0 < \lambda \le \frac{1+\sqrt{5}}{2}`$ 及全体 $`N \ge 1`$ 上的精确末次目标值界，将 Wang–Ma–Yang–Zhou（2024，`arXiv:2410.08890`）的一般维 $`\lambda \le \sqrt{2}`$ 结果完整推进至黄金分割终点。
+- **一般维松弛邻近点算法（RPPA）推论**：令 $`f \equiv 0`$（对任意 $`L > 0`$ 皆 $`L`$-光滑，从而消去步长上界），立即得到任意实 Hilbert 空间中常松弛邻近点法在整个 $`0 \lt \lambda \le \frac{1+\sqrt{5}}{2}`$ 及全体 $`N \ge 1`$ 上的精确末次目标值界，将 Wang–Ma–Yang–Zhou（2024，`arXiv:2410.08890`）的一般维 $`\lambda \le \sqrt{2}`$ 结果完整推进至黄金分割终点。
 
 ---
 

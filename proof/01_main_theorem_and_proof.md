@@ -24,14 +24,14 @@ w_{k+1} &= w_k + \lambda(y_k - x_k).
 \end{aligned}
 ```
 
-In Section 5 of *"On the convergence rate of the Douglas-Rachford splitting algorithm"* ([arXiv:2509.06676v2](https://arxiv.org/abs/2509.06676v2); **Conjecture 5.1** in the arXiv HTML version, **Conjecture 2** in the PDF version), Hadi Abbaszadehpeivasti and Moslem Zamani conjectured the exact non-ergodic (last-iterate) objective suboptimality bound on the open parameter rectangle $`0 < \gamma L < 2\sqrt{2}-1`$, $`0 < \lambda < \frac{1+\sqrt{5}}{2}`$. We prove that this exact bound holds across the **entire half-closed parameter rectangle**, including both irrational upper endpoints.
+In Section 5 of *"On the convergence rate of the Douglas-Rachford splitting algorithm"* ([arXiv:2509.06676v2](https://arxiv.org/abs/2509.06676v2); **Conjecture 5.1** in the arXiv HTML version, **Conjecture 2** in the PDF version), Hadi Abbaszadehpeivasti and Moslem Zamani conjectured the exact non-ergodic (last-iterate) objective suboptimality bound on the open parameter rectangle $`0 \lt \gamma L \lt 2\sqrt{2}-1`$, $`0 \lt \lambda \lt \frac{1+\sqrt{5}}{2}`$. We prove that this exact bound holds across the **entire half-closed parameter rectangle**, including both irrational upper endpoints.
 
 ### Theorem 1.1 (Exact Last-Iterate Rate of Relaxed DRS)
 
 Let $`f`$ be convex and $`L`$-smooth ($`L > 0`$), $`g`$ be proper, closed, and convex on $`\mathcal{H}`$, and $`s \in \arg\min(f + g)`$. If
 
 ```math
-0 < \gamma L \le r_* := 2\sqrt{2} - 1 \approx 1.828427, \qquad 0 < \lambda \le \varphi := \frac{1 + \sqrt{5}}{2} \approx 1.618034,
+0 \lt \gamma L \le r_* := 2\sqrt{2} - 1 \approx 1.828427, \qquad 0 \lt \lambda \le \varphi := \frac{1 + \sqrt{5}}{2} \approx 1.618034,
 ```
 
 then for every initial point $`w_1 \in \mathcal{H}`$ and every integer $`N \ge 1`$,
@@ -65,7 +65,7 @@ Take $`f \equiv 0`$. Then $`f`$ is convex and $`L`$-smooth for every $`L > 0`$, 
 y_k = \mathrm{prox}_{\gamma g}(w_k), \qquad w_{k+1} = (1 - \lambda)w_k + \lambda y_k.
 ```
 
-Theorem 1.1 immediately yields, for **every** $`\gamma > 0`$, **every** $`0 < \lambda \le \frac{1+\sqrt{5}}{2}`$, **every** proper closed convex $`g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace`$, and **every** integer $`N \ge 1`$,
+Theorem 1.1 immediately yields, for **every** $`\gamma > 0`$, **every** $`0 \lt \lambda \le \frac{1+\sqrt{5}}{2}`$, **every** proper closed convex $`g : \mathcal{H} \to \mathbb{R} \cup \lbrace +\infty\rbrace`$, and **every** integer $`N \ge 1`$,
 
 ```math
 g(y_N) - g(s) \le \frac{\|w_1 - s\|^2}{4\gamma\big[1 + (N - 1)\lambda\big]}.
@@ -75,7 +75,7 @@ In general dimension $`\dim\mathcal{H} \ge 2`$, this extends the previously esta
 
 #### Corollary 1.4 (Stepsize Monotonicity via Rational Smoothness Caps)
 
-If $`f`$ is convex and $`L`$-smooth with $`0 < \gamma L \le \rho`$, then $`f`$ is also $`(\rho/\gamma)`$-smooth. Consequently, establishing Theorem 1.1 at a rational smoothness parameter $`\rho \in \mathbb{Q}_{>0}`$ satisfying $`(1 + \rho)^2 > 8`$ (equivalently $`\rho > 2\sqrt{2}-1`$) proves the theorem simultaneously for **all** $`0 < \gamma L \le \rho`$, and in particular on the closed target interval $`(0, 2\sqrt{2}-1]`$. The three rational caps used in our multi-step proofs satisfy
+If $`f`$ is convex and $`L`$-smooth with $`0 \lt \gamma L \le \rho`$, then $`f`$ is also $`(\rho/\gamma)`$-smooth. Consequently, establishing Theorem 1.1 at a rational smoothness parameter $`\rho \in \mathbb{Q}_{>0}`$ satisfying $`(1 + \rho)^2 > 8`$ (equivalently $`\rho > 2\sqrt{2}-1`$) proves the theorem simultaneously for **all** $`0 \lt \gamma L \le \rho`$, and in particular on the closed target interval $`(0, 2\sqrt{2}-1]`$. The three rational caps used in our multi-step proofs satisfy
 
 ```math
 \left(1 + \frac{64}{35}\right)^2 - 8 = \frac{1}{1225} > 0, \qquad
@@ -127,7 +127,7 @@ Every certificate uses **only** the following exact inequalities valid for all s
 
 ---
 
-## 3. Horizon $`N = 1`$ Across All $`\lambda > 0`$ and $`0 < \gamma L \le 2\sqrt{2}-1`$
+## 3. Horizon $`N = 1`$ Across All $`\lambda > 0`$ and $`0 \lt \gamma L \le 2\sqrt{2}-1`$
 
 Because $`y_1 = \mathrm{prox}_{\gamma g}(2x_1 - w_1)`$ is computed **before** the relaxation update $`w_2 = w_1 + \lambda(y_1 - x_1)`$, the $`N = 1`$ bound is completely independent of $`\lambda`$. Rescaling gradients in unit $`L`$ coordinates ($`x_1 = w_1 - r a`$, $`y_1 = w_1 - 2r a - r b`$, $`c = \nabla f(y_1)`$), direct polynomial expansion (verified in exact `MVPoly` polynomial arithmetic in [`verifier/bernstein_core.py`](../verifier/bernstein_core.py), `verify_one_step_theorem`, and formally proved in Lean 4 as `DrsConjecture.drs_one_step_bound`) gives the **exact universal identity**
 
@@ -145,7 +145,7 @@ Because $`y_1 = \mathrm{prox}_{\gamma g}(2x_1 - w_1)`$ is computed **before** th
 \end{aligned}
 ```
 
-Every bracketed slack is nonnegative by cocoercivity of $`f`$ and convexity of $`g`$, and the final coefficient $`\frac{8 - (1+r)^2}{16}`$ is nonnegative if and only if $`0 < r \le 2\sqrt{2} - 1`$. Thus Theorem 1.1 holds for $`N = 1`$ across all $`\lambda > 0`$ and $`0 < \gamma L \le 2\sqrt{2}-1`$.
+Every bracketed slack is nonnegative by cocoercivity of $`f`$ and convexity of $`g`$, and the final coefficient $`\frac{8 - (1+r)^2}{16}`$ is nonnegative if and only if $`0 \lt r \le 2\sqrt{2} - 1`$. Thus Theorem 1.1 holds for $`N = 1`$ across all $`\lambda > 0`$ and $`0 \lt \gamma L \le 2\sqrt{2}-1`$.
 
 The second horizon admits a global decomposition. Three relaxation intervals cover all later horizons.
 

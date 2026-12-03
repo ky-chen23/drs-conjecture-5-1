@@ -41,7 +41,7 @@ Specifically, on $`\mathbb{R}^2`$, let $`f(z_1, z_2) = \frac{L}{2}z_1^2`$ and $`
 \sup_{w_1 \neq 0} \frac{4\gamma\big[F(y_1) - F(0)\big]}{\|w_1\|^2} = 2 r q\big(1 - q + q t^2\big).
 ```
 
-For $`2\sqrt{2}-1<r<2`$, choose $`q^\star=(1+r)^2/(8r)\in(0,1)`$. The ratio is $`(1+r)^2/8>1`$. For $`r\ge 2`$, take $`q=1/2`$. The ratio becomes $`r(1+t^2)/2>1`$ because $`t\ne 0`$. These admissible choices give a one-step violation for every $`r>2\sqrt{2}-1`$ and every $`\lambda>0`$.
+For $`2\sqrt{2}-1 \lt r \lt 2`$, choose $`q^\star=(1+r)^2/(8r)\in(0,1)`$. The ratio is $`(1+r)^2/8>1`$. For $`r\ge 2`$, take $`q=1/2`$. The ratio becomes $`r(1+t^2)/2>1`$ because $`t\ne 0`$. These admissible choices give a one-step violation for every $`r>2\sqrt{2}-1`$ and every $`\lambda>0`$.
 
 ---
 
@@ -77,7 +77,7 @@ Both weights are positive for $`\lambda>0`$. The coefficient of $`\|u-v\|^2`$ is
 
 ### A three-step proof for relaxed PPA
 
-Keep the same normalization and let $`u_i=w_i-y_i`$, so $`y_i=w-\lambda\sum_{j<i}u_j-u_i`$. Set
+Keep the same normalization and let $`u_i=w_i-y_i`$, so $`y_i=w-\lambda\sum_{j \lt i}u_j-u_i`$. Set
 
 ```math
 S=4(1+2\lambda),\qquad b_0=0,\quad b_1=\frac{S\lambda}{1+4\lambda},\quad
@@ -116,7 +116,7 @@ proves positive definiteness throughout the interval. This gives the sharp bound
 
 Replacing the fixed-point distance $`\Vert w_1 - s - \gamma\nabla f(s)\Vert^2`$ by the first smooth iterate distance $`\Vert x_1 - s\Vert^2`$ fails even for $`g \equiv 0`$ and $`N = 1`$ well inside $`(0, 2\sqrt{2}-1]`$:
 
-Take $`\mathcal{H} = \mathbb{R}`$, $`\gamma = 1`$, $`f(z) = \frac{r}{2}z^2`$ with $`r = \frac{7}{4} < 2\sqrt{2} - 1`$ (since $`(1 + \frac{7}{4})^2 = \frac{121}{16} < 8`$), $`g \equiv 0`$, $`s = 0`$, and $`w_1 = 1 + r = \frac{11}{4}`$. Then
+Take $`\mathcal{H} = \mathbb{R}`$, $`\gamma = 1`$, $`f(z) = \frac{r}{2}z^2`$ with $`r = \frac{7}{4} \lt 2\sqrt{2} - 1`$ (since $`(1 + \frac{7}{4})^2 = \frac{121}{16} \lt 8`$), $`g \equiv 0`$, $`s = 0`$, and $`w_1 = 1 + r = \frac{11}{4}`$. Then
 
 ```math
 x_1 = \frac{w_1}{1 + r} = 1 \quad (\|x_1 - s\|^2 = 1), \qquad
@@ -129,7 +129,7 @@ so
 \frac{4\gamma\big[F(y_1) - F(s)\big]}{\|x_1 - s\|^2} = 2 r (1 - r)^2 = 2 \cdot \frac{7}{4} \cdot \frac{9}{16} = \frac{63}{32} > 1,
 ```
 
-whereas dividing by $`\Vert w_1 - w^\star\Vert^2 = (1 + r)^2 = \frac{121}{16}`$ gives $`\frac{63/32}{121/16} = \frac{63}{242} < 1`$.
+whereas dividing by $`\Vert w_1 - w^\star\Vert^2 = (1 + r)^2 = \frac{121}{16}`$ gives $`\frac{63/32}{121/16} = \frac{63}{242} \lt 1`$.
 
 ---
 
@@ -165,7 +165,7 @@ F(y_2^{\text{DRS}}) - F(v_2) = \frac{1}{9} > 0.
 
 ### 6.1 Kink-Entry Drift and Linear-Orbit Compatibility
 
-Consider a 1D Huber + $`\ell_1`$ problem ($`\gamma = 1`$, $`f(z) = c|z| - \frac{c^2}{2r}`$ for $`|z| \ge c/r`$, $`g(z) = \tau|z|`$ with $`\tau = d - c > 0`$) along an orbit that sits in the linear smooth regime at steps $`x_k = (1 + \lambda)d`$, $`x_{k+1} = d`$, $`y_k = \lambda d > c/r`$, and hits the nonsmooth kink $`y_{k+1} = 0`$ while $`x_{k+2} = (1 - \lambda)d`$ remains in the linear branch (which requires $`\lambda < 1`$, so $`1 - \lambda > 0`$). For any candidate potential of the form
+Consider a 1D Huber + $`\ell_1`$ problem ($`\gamma = 1`$, $`f(z) = c|z| - \frac{c^2}{2r}`$ for $`|z| \ge c/r`$, $`g(z) = \tau|z|`$ with $`\tau = d - c > 0`$) along an orbit that sits in the linear smooth regime at steps $`x_k = (1 + \lambda)d`$, $`x_{k+1} = d`$, $`y_k = \lambda d > c/r`$, and hits the nonsmooth kink $`y_{k+1} = 0`$ while $`x_{k+2} = (1 - \lambda)d`$ remains in the linear branch (which requires $`\lambda \lt 1`$, so $`1 - \lambda > 0`$). For any candidate potential of the form
 
 ```math
 \mathcal{V}_k = \|w_{k+1}\|^2 + k\lambda\big[k\lambda + 2(1 - \lambda)\big]\|d_k\|^2
@@ -179,7 +179,7 @@ with $`\alpha_x + \alpha_n + \alpha_y = \lambda`$, symbolic evaluation gives
 \mathcal{V}_{k+1} - \mathcal{V}_k = k\left(\frac{\alpha_y c^2}{r} - 2 v \lambda d c\right) + O(1).
 ```
 
-Simultaneously, along an unending linear orbit ($`y_k > c/r`$, $`y_{k+1} > c/r`$), eliminating $`O(k)`$ growth forces $`v = c_{01} = 0`$. With $`v = 0`$, descent $`\mathcal{V}_{k+1} \le \mathcal{V}_k`$ for large $`k`$ at kink entry forces $`\alpha_y \le 0`$; combined with positivity of function weights, **$`\alpha_y = 0`$ is forced throughout under-relaxation $`\lambda < 1`$**. The unified potential chooses $`\alpha_n=5/16`$ and $`\alpha_x=\lambda-5/16`$. Its startup at step eight and its descent and terminal inequalities hold on $`[1/3,1]`$. [Potential and coefficients](11_underrelaxed_from_eight.md)
+Simultaneously, along an unending linear orbit ($`y_k > c/r`$, $`y_{k+1} > c/r`$), eliminating $`O(k)`$ growth forces $`v = c_{01} = 0`$. With $`v = 0`$, descent $`\mathcal{V}_{k+1} \le \mathcal{V}_k`$ for large $`k`$ at kink entry forces $`\alpha_y \le 0`$; combined with positivity of function weights, **$`\alpha_y = 0`$ is forced throughout under-relaxation $`\lambda \lt 1`$**. The unified potential chooses $`\alpha_n=5/16`$ and $`\alpha_x=\lambda-5/16`$. Its startup at step eight and its descent and terminal inequalities hold on $`[1/3,1]`$. [Potential and coefficients](11_underrelaxed_from_eight.md)
 
 ### 6.2 Normal reversal with a constant smooth gradient
 

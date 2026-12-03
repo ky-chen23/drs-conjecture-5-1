@@ -40,7 +40,7 @@ The startup certificate is a polynomial identity on $`0\le u\le1`$. The descent 
 
 | Horizon | Coverage and proof |
 |---|---|
-| $`N=1`$ | The global one-step identity at $`0<\gamma L\le2\sqrt2-1`$. |
+| $`N=1`$ | The global one-step identity at $`0 \lt \gamma L\le2\sqrt2-1`$. |
 | $`N=2`$ | The [two-step identity](10_two_step_bound.md) covers $`[1,\varphi]`$ at cap $`11/6`$. |
 | $`N=3,4,5,6`$ | One rational multiplier family per horizon covers $`[1,81/50]`$ at cap $`373/204`$. |
 

@@ -1,6 +1,6 @@
 # A single triangular-form bound before star startup
 
-Fix $`0<\lambda\le1/3`$, $`0<\gamma L\le r_*=2\sqrt2-1`$, and use the normalized coordinates of the [small-relaxation proof](09_small_relaxation.md). For $`K=N-1\ge1`$ put $`T=K\lambda`$. We prove the desired bound for every $`T+\lambda\le3`$. Together with the one-step identity and star startup at $`N=\lceil3/\lambda\rceil`$, this covers every horizon. The prefix proof uses one set of polynomials for all $`K`$.
+Fix $`0 \lt \lambda\le1/3`$, $`0 \lt \gamma L\le r_*=2\sqrt2-1`$, and use the normalized coordinates of the [small-relaxation proof](09_small_relaxation.md). For $`K=N-1\ge1`$ put $`T=K\lambda`$. We prove the desired bound for every $`T+\lambda\le3`$. Together with the one-step identity and star startup at $`N=\lceil3/\lambda\rceil`$, this covers every horizon. The prefix proof uses one set of polynomials for all $`K`$.
 
 ## The quadratic form
 
@@ -11,7 +11,7 @@ S=(2+2T)(6+T),\qquad n(t)=\tfrac{12}{5}(6+T-3t),\qquad
 \theta(t)=n(t)/S,\qquad w(t)=H(t)\theta(t).
 ```
 
-On $`[0,T]`$, $`\theta`$ is nonincreasing and $`0\le\theta(t)\le\theta(0)\le6/5<2`$, since $`T\le3`$. These are exactly the weight hypotheses of the [discrete energy inequality](../lean/DrsConjecture/SmallRelaxationBudget.lean). Write $`\theta_i=\theta(t_i)`$ and
+On $`[0,T]`$, $`\theta`$ is nonincreasing and $`0\le\theta(t)\le\theta(0)\le6/5 \lt 2`$, since $`T\le3`$. These are exactly the weight hypotheses of the [discrete energy inequality](../lean/DrsConjecture/SmallRelaxationBudget.lean). Write $`\theta_i=\theta(t_i)`$ and
 
 ```math
 \beta_i=2t_i/\rho-2+(1+1/\rho)w(t_i)+(2-\theta_i)\lambda/(2\rho),
@@ -26,7 +26,7 @@ Local dissipation at cap $`\rho`$ applies to every permitted smoothness. At the 
 -\sum_i z_i\left\langle B_i,\ Q+\sum_{j=i}^K (B_j+H(u_j)D_j)\right\rangle .
 ```
 
-The scalar symmetric matrix $`M`$ of this form has nonpositive off-diagonal entries because $`z_i,H(u_i)\ge0`$. To prove positivity it suffices to exhibit $`v>0`$ with $`Mv>0`$. Indeed, the off-diagonals of $`\operatorname{diag}(v)M\operatorname{diag}(v)`$ are nonpositive and its row sums $`v_i(Mv)_i`$ are positive. Its quadratic form is the sum of the row sums times squared norms and the negatives of its off-diagonals times squared pairwise differences. This argument applies to Hilbert vectors as well as scalars.
+The scalar symmetric matrix $`M`$ of this form has nonpositive off-diagonal entries because $`z_i,H(u_i)\ge0`$. To prove positivity it suffices to exhibit $`v>0`$ with $`Mv>0`$. Indeed, the off-diagonals of $`\mathrm{diag}(v)M\mathrm{diag}(v)`$ are nonpositive and its row sums $`v_i(Mv)_i`$ are positive. Its quadratic form is the sum of the row sums times squared norms and the negatives of its off-diagonals times squared pairwise differences. This argument applies to Hilbert vectors as well as scalars.
 
 ## Positive vector and the three row inequalities
 

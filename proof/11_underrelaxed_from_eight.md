@@ -1,6 +1,6 @@
 # One under-relaxed potential from step eight on $`[1/3,1]`$
 
-For every $`1/3\le\lambda\le1`$ and $`0<\gamma L\le 2\sqrt2-1`$, the last-iterate bound of the [main theorem](01_main_theorem_and_proof.md) follows at every horizon from five direct certificates, three potential certificates, and the explicit one- and two-step proofs. All eight certificates use the full interval.
+For every $`1/3\le\lambda\le1`$ and $`0 \lt \gamma L\le 2\sqrt2-1`$, the last-iterate bound of the [main theorem](01_main_theorem_and_proof.md) follows at every horizon from five direct certificates, three potential certificates, and the explicit one- and two-step proofs. All eight certificates use the full interval.
 
 ## Potential and chaining
 

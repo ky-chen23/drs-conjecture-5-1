@@ -35,7 +35,7 @@ For example, take $`z=32`$ and $`(\alpha,\beta)=(40/401,399/401)`$. The table gi
 | 10 | $`-1/9`$ | $`0.3494`$ | $`0.3610`$ |
 | 20 | $`-1/21`$ | $`0.0343`$ | $`0.0424`$ |
 
-Each prescribed $`w_k`$ can occur after $`k-1`$ preceding updates with the same functions. Indeed the full update is $`\operatorname{diag}(1,1-\lambda)w`$ plus a bounded continuous function of $`w`$, since $`\|\nabla f\|\le1`$. For $`\lambda\ne1`$ the linear part is invertible. For each desired output, rearrange the preimage equation as a continuous fixed-point map with bounded image and apply Brouwer on a sufficiently large closed ball. Iterate this argument backwards.
+Each prescribed $`w_k`$ can occur after $`k-1`$ preceding updates with the same functions. Indeed the full update is $`\mathrm{diag}(1,1-\lambda)w`$ plus a bounded continuous function of $`w`$, since $`\|\nabla f\|\le1`$. For $`\lambda\ne1`$ the linear part is invertible. For each desired output, rearrange the preimage equation as a continuous fixed-point map with bounded image and apply Brouwer on a sufficiently large closed ball. Iterate this argument backwards.
 
 When $`T_k>0`$, maximizing the quadratic in $`e`$ and letting $`\beta\uparrow1`$ yields a necessary condition for any universal descent with the sole correction $`\delta_k\|a_k\|^2`$:
 

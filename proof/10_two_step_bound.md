@@ -1,6 +1,6 @@
 # The two-step bound and its golden-ratio endpoint
 
-Under the hypotheses of the [main theorem](01_main_theorem_and_proof.md), let $`x^\star`$ minimize $`F=f+g`$ and $`w^\star=x^\star+\gamma\nabla f(x^\star)`$. For $`0<\gamma L\le r_*=2\sqrt2-1`$ and $`0<\lambda\le\varphi=(1+\sqrt5)/2`$, the second shadow iterate satisfies
+Under the hypotheses of the [main theorem](01_main_theorem_and_proof.md), let $`x^\star`$ minimize $`F=f+g`$ and $`w^\star=x^\star+\gamma\nabla f(x^\star)`$. For $`0 \lt \gamma L\le r_*=2\sqrt2-1`$ and $`0 \lt \lambda\le\varphi=(1+\sqrt5)/2`$, the second shadow iterate satisfies
 
 ```math
 4\gamma(1+\lambda)\big(F(y_2)-F(x^\star)\big)\le\|w_1-w^\star\|^2.
@@ -27,7 +27,7 @@ At $`Y=(0,y_1,y_2)`$ with subgradients $`e=(0,u,v)`$ put $`J_{ik}=g(Y_i)-g(Y_k)-
 
 Use the following multipliers $`m_{ik}`$ for $`I_{ik}`$. The table gives their numerators over the common denominator $`2h`$. Omitted entries vanish.
 
-| $`(i,k)`$ | $`0<\ell\le1`$ | $`1\le\ell\le\varphi`$ |
+| $`(i,k)`$ | $`0 \lt \ell\le1`$ | $`1\le\ell\le\varphi`$ |
 |---|---|---|
 | $`(0,1)`$ | $`\ell(4\ell+1)`$ | $`\ell(-\ell^2+9\ell-3)`$ |
 | $`(0,2)`$ | $`\ell^2+15\ell+8`$ | $`8j`$ |
@@ -43,7 +43,7 @@ Use weights $`(p,q,p+\beta,\beta)`$ for $`(J_{01},J_{02},J_{12},J_{21})`$, respe
 
 | Range | $`\rho`$ | $`p`$ | $`q`$ | $`\beta`$ |
 |---|---|---|---|---|
-| $`0<\ell\le1`$ | $`r_*`$ | $`\ell(5\ell+3)/j`$ | $`(3\ell^2+9\ell+4)/j`$ | $`1-\ell`$ |
+| $`0 \lt \ell\le1`$ | $`r_*`$ | $`\ell(5\ell+3)/j`$ | $`(3\ell^2+9\ell+4)/j`$ | $`1-\ell`$ |
 | $`1\le\ell\le\varphi`$ | $`11/6`$ | $`4\ell h/j`$ | $`4h^2/j`$ | $`0`$ |
 
 All weights are nonnegative on their indicated intervals and agree at $`\ell=1`$. In both cases $`p+q=4h`$. Subtract the weighted slacks from $`\|w\|^2-4hF(y_2)`$ and call the result $`H`$. All function values cancel. Completing the square in $`w`$ gives the center
@@ -75,7 +75,7 @@ On $`0\le t\le1`$ these numerators are at least $`2065`$, $`10408`$, and $`839+2
 
 ## Under-relaxation at the sharp smoothness cap
 
-For $`0<\ell\le1`$ the reverse subgradient slack has weight $`1-\ell`$. With the left-hand weights, $`H=\|w-C\|^2+B[a,b,c,z]`$. Let $`s=1/r_*=(1+2\sqrt2)/7`$, so $`7s^2-2s-1=0`$ and $`6/11<s<11/20`$. Write the leading minors of $`B`$ as $`\ell^{e_i}P_i(\ell,s)/d_i`$, reducing the coefficients of $`P_i`$ to affine functions of $`s`$ using its quadratic equation. The last column is the smallest Bernstein coefficient of $`P_i`$ on $`0\le\ell\le1`$, minimized over both rational endpoints for $`s`$ *after* reduction.
+For $`0 \lt \ell\le1`$ the reverse subgradient slack has weight $`1-\ell`$. With the left-hand weights, $`H=\|w-C\|^2+B[a,b,c,z]`$. Let $`s=1/r_*=(1+2\sqrt2)/7`$, so $`7s^2-2s-1=0`$ and $`6/11 \lt s \lt 11/20`$. Write the leading minors of $`B`$ as $`\ell^{e_i}P_i(\ell,s)/d_i`$, reducing the coefficients of $`P_i`$ to affine functions of $`s`$ using its quadratic equation. The last column is the smallest Bernstein coefficient of $`P_i`$ on $`0\le\ell\le1`$, minimized over both rational endpoints for $`s`$ *after* reduction.
 
 | $`i`$ | $`e_i`$ | $`d_i`$ | Degree in $`\ell`$ | Minimum |
 |---|---|---|---|---|

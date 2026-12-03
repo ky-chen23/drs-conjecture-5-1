@@ -23,7 +23,7 @@ w_{k+1} = w_k + \lambda(y_k - x_k).
 For every stepsize-smoothness product and relaxation parameter in the half-closed rectangle
 
 ```math
-0 < \gamma L \le 2\sqrt{2} - 1, \qquad 0 < \lambda \le \frac{1 + \sqrt{5}}{2},
+0 \lt \gamma L \le 2\sqrt{2} - 1, \qquad 0 \lt \lambda \le \frac{1 + \sqrt{5}}{2},
 ```
 
 and for **every integer $`N \ge 1`$**,
@@ -34,7 +34,7 @@ F(y_N) - F(s) \le \frac{\|w_1 - s - \gamma\nabla f(s)\|^2}{4\gamma\big[1 + (N - 
 
 - **Global sharpness**: Attained with exact equality at every $`(\gamma, L, \lambda, N)`$ in 1D by $`f \equiv 0`$, $`g(z) = \frac{R}{2\gamma[1 + (N-1)\lambda]}|z|`$, $`w_1 = R`$, $`s = 0`$.
 - **Sharp boundary thresholds**: For $`\gamma L > 2\sqrt{2} - 1`$, a 2D quadratic-plus-subspace problem violates the bound already at $`N = 1`$; for $`\lambda > \frac{1 + \sqrt{5}}{2}`$, a 1D nonsmooth reflection problem violates the bound at $`N = 2`$ even when $`f \equiv 0`$.
-- **Immediate corollary for Relaxed Proximal Point Algorithm (RPPA)**: Setting $`f \equiv 0`$ (which is $`L`$-smooth for every $`L > 0`$) establishes the exact last-iterate objective bound $`g(y_N) - g(s) \le \frac{\Vert w_1 - s\Vert^2}{4\gamma[1 + (N-1)\lambda]}`$ for **all** $`\gamma > 0`$, **all** $`0 < \lambda \le \frac{1 + \sqrt{5}}{2}`$, and **all** $`N \ge 1`$ in any real Hilbert space, extending Wang–Ma–Yang–Zhou (2024, `arXiv:2410.08890`, $`\lambda \le \sqrt{2}`$) up to the sharp golden-ratio limit.
+- **Immediate corollary for Relaxed Proximal Point Algorithm (RPPA)**: Setting $`f \equiv 0`$ (which is $`L`$-smooth for every $`L > 0`$) establishes the exact last-iterate objective bound $`g(y_N) - g(s) \le \frac{\Vert w_1 - s\Vert^2}{4\gamma[1 + (N-1)\lambda]}`$ for **all** $`\gamma > 0`$, **all** $`0 \lt \lambda \le \frac{1 + \sqrt{5}}{2}`$, and **all** $`N \ge 1`$ in any real Hilbert space, extending Wang–Ma–Yang–Zhou (2024, `arXiv:2410.08890`, $`\lambda \le \sqrt{2}`$) up to the sharp golden-ratio limit.
 
 ---
 
