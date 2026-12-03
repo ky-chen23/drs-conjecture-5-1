@@ -97,15 +97,15 @@ audit_summary.json
   - `v2.0.0` (full Lean 4 + Mathlib proof, `2026-11-30 00:17 UTC`): [`10.5281/zenodo.24666339`](https://doi.org/10.5281/zenodo.24666339)
   - `v1.0.0` (initial exact rational release + Lean core, `2026-11-29 17:41 UTC`): [`10.5281/zenodo.24658665`](https://doi.org/10.5281/zenodo.24658665)
 
-The following entry cites the archived v2.0.1 release.
+The following entry cites the v3.0.0 release via the concept DOI:
 
 ```bibtex
 @software{chen2026drs,
   author       = {Chen, Keyu},
   title        = {{Exact Non-Ergodic Convergence Rate of Relaxed Douglas--Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti--Zamani Conjecture 5.1}},
   year         = {2026},
-  month        = nov,
-  version      = {v2.0.1},
+  month        = dec,
+  version      = {v3.0.0},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.24658664},
   url          = {https://doi.org/10.5281/zenodo.24658664}

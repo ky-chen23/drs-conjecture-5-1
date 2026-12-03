@@ -2,11 +2,11 @@ cff-version: 1.2.0
 message: "If you use this proof or exact rational verification suite, please cite it as below."
 title: "Exact Non-Ergodic Convergence Rate of Relaxed Douglas-Rachford Splitting: A Computer-Assisted Proof of Abbaszadehpeivasti-Zamani Conjecture 5.1"
 type: software
-version: "2.0.1"
+version: "3.0.0"
 authors:
   - family-names: Chen
     given-names: Keyu
-date-released: "2026-11-30"
+date-released: "2026-12-03"
 doi: "10.5281/zenodo.24658664"
 license: MIT
 repository-code: "https://github.com/ky-chen23/drs-conjecture-5-1"
